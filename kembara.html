@@ -190,15 +190,15 @@
     .pp-bio-card {
       background:
         repeating-radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.06) 0 1px, transparent 1px 14px),
-        linear-gradient(160deg, #f8fafc 0%, #eff6ff 55%, #f1f5f9 100%);
-      color: #0f172a;
-      border: 4px solid #1e293b;
+        linear-gradient(155deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1.5px solid rgba(15, 23, 42, 0.14);
       border-radius: 18px;
       padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       height: 100%;
+      color: #0f172a;
       overflow: hidden;
     }
     .pp-mrz {
@@ -210,28 +210,13 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    @keyframes flyAcrossPassport {
-      0% { left: -6%; opacity: 0; transform: translateY(4px) rotate(90deg); }
-      15% { opacity: 1; }
-      50% { transform: translateY(-6px) rotate(82deg); }
-      85% { opacity: 1; }
-      100% { left: 102%; opacity: 0; transform: translateY(4px) rotate(96deg); }
-    }
-    .passport-plane-flight {
-      position: absolute;
-      top: 10px;
-      left: -6%;
-      animation: flyAcrossPassport 5.4s ease-in-out infinite;
-      pointer-events: none;
-      z-index: 5;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22));
-    }
   </style>
 </head>
 <body>
+  <!-- Fullscreen Map -->
   <div id="map"></div>
 
-  <!-- Top Floating Header & Filter Row -->
+  <!-- Top Floating Header & 5-Column Filter Row -->
   <div class="fixed top-0 left-0 right-0 z-30 p-3 space-y-2 pointer-events-none">
     <div class="glass rounded-2xl px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -480,14 +465,26 @@
         </div>
         <button type="button" id="closeProfileBtn" class="w-7 h-7 rounded-lg border text-xs font-bold" style="border-color: var(--border);">✕</button>
       </div>
+      <div class="flex items-center gap-3 p-2.5 rounded-2xl border" style="background: var(--bg); border-color: var(--border);">
+        <div id="pfPhotoPreview" class="w-12 h-14 rounded-lg bg-white border border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 80 100" class="w-full h-full"><path d="M12 100 C14 72 28 66 40 66 C52 66 66 72 68 100 Z" fill="#1e3a8a"/><path d="M36 66 L44 66 L42 86 L40 94 L38 86 Z" fill="#b91c1c"/><circle cx="40" cy="40" r="17" fill="#f3d2b3"/><path d="M23 36 C23 20 57 20 57 36 C54 29 26 29 23 36 Z" fill="#0f172a"/></svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[10px] font-bold uppercase" style="color: var(--muted);">Passport Photo</div>
+          <label class="inline-block mt-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer" style="background: var(--accent);">
+            Upload Image
+            <input id="pfPhotoInput" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+      </div>
       <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Surname</label>
-          <input id="pfSurname" type="text" required placeholder="AYUB" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+          <input id="pfSurname" type="text" required placeholder="AMMAR" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Given Name</label>
-          <input id="pfName" type="text" required placeholder="MOHD FAUZI" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+          <input id="pfName" type="text" required placeholder="IZZ" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Passport No.</label>
@@ -495,7 +492,7 @@
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Birth</label>
-          <input id="pfDob" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+          <input id="pfDob" type="text" placeholder="01-05-2020" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Place of Birth</label>
@@ -504,7 +501,7 @@
         <div class="grid grid-cols-2 gap-1.5">
           <div>
             <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Height</label>
-            <input id="pfHeight" type="text" placeholder="180" class="w-full mt-0.5 px-2 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+            <input id="pfHeight" type="text" placeholder="110" class="w-full mt-0.5 px-2 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
           </div>
           <div>
             <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Sex</label>
@@ -516,61 +513,35 @@
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Issue</label>
-          <input id="pfIssue" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+          <input id="pfIssue" type="text" placeholder="01-01-2024" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Expiry</label>
-          <input id="pfExpiry" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+          <input id="pfExpiry" type="text" placeholder="01-01-2029" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
         </div>
       </div>
       <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Save Passport Profile</button>
     </form>
   </div>
 
-  <!-- Edit Rewards Modal -->
-  <div id="rewardsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.55); backdrop-filter: blur(4px);">
-    <form id="rewardsForm" class="w-full max-w-xs rounded-3xl border p-4 space-y-3" style="background: var(--card-solid); border-color: var(--border);">
-      <div class="flex items-center justify-between">
-        <div class="text-sm font-extrabold">Rewards Settings</div>
-        <button type="button" id="closeRewardsBtn" class="w-7 h-7 rounded-lg border text-xs font-bold" style="border-color: var(--border);">✕</button>
+  <!-- First-Time Data Welcome Modal -->
+  <div id="welcomeDataModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.75); backdrop-filter: blur(8px);">
+    <div class="w-full max-w-sm rounded-3xl border p-5 space-y-4 text-center shadow-2xl" style="background: var(--card-solid); border-color: var(--border);">
+      <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-white shadow-md" style="background: linear-gradient(135deg, #0f766e, #0ea5e9);">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
       </div>
-      <select id="rwProgSelect" class="w-full px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
-        <option value="AUTO">Auto-Detect from Flight Data</option>
-        <option value="MH">Malaysia Airlines Enrich (oneworld)</option>
-        <option value="QR">Qatar Privilege Club (oneworld)</option>
-        <option value="SQ">Singapore KrisFlyer (Star Alliance)</option>
-        <option value="KL">Flying Blue (SkyTeam)</option>
-      </select>
-      <input id="rwManualInput" type="number" step="1" class="w-full px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" placeholder="Manual EP adjustment" />
-      <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Update Rewards</button>
-    </form>
-  </div>
-
-  <!-- City Datalist -->
-  <datalist id="cityList"></datalist>
-
-  <!-- Detailed Flight Log Modal -->
-  <div id="logModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(15,23,42,0.55); backdrop-filter: blur(4px);">
-    <div class="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border flex flex-col max-h-[86vh]" style="background: var(--card-solid); border-color: var(--border);">
-      <div class="p-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
-        <div>
-          <div class="text-sm font-extrabold">Detailed Flight Log</div>
-          <div id="logCount" class="text-[11px]" style="color: var(--muted);">0 flights</div>
-        </div>
-        <button id="closeLogBtn" class="w-8 h-8 rounded-xl border font-bold" style="border-color: var(--border);">✕</button>
+      <div>
+        <div class="text-base font-extrabold">Welcome to Kembara</div>
+        <div class="text-xs mt-1" style="color: var(--muted);">This prototype stores everything privately on your device. Upload your flight JSON or explore with sample data.</div>
       </div>
-      <div class="p-3 border-b" style="border-color: var(--border);">
-        <input id="logSearch" type="text" placeholder="Search flight no., PNR, city, or date..." class="w-full px-3 py-2 rounded-xl border outline-none text-sm" style="background: var(--bg); border-color: var(--border);" />
-        <div class="mt-2 flex items-center gap-2">
-          <label class="flex-1 text-center py-1.5 px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer" style="border-color: var(--border); background: var(--bg);">
-            Import JSON Backup
-            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="exportJsonBtn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border" style="border-color: var(--border); background: var(--bg);">Export JSON</button>
-          <button id="downloadDemoBtn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold text-white" style="background: #0284c7;">Demo JSON</button>
-        </div>
+      <div class="space-y-2">
+        <label class="w-full py-3 rounded-2xl text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer shadow active:scale-95 transition" style="background: var(--accent);">
+          <span>Upload Flight JSON</span>
+          <input id="welcomeImportInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="welcomeLoadDemoBtn" type="button" class="w-full py-3 rounded-2xl text-xs font-bold text-white bg-sky-600 shadow active:scale-95 transition">Load Sample Data (6 Flights)</button>
+        <button id="welcomeSkipBtn" type="button" class="w-full py-2.5 rounded-2xl text-xs font-semibold border active:scale-95 transition" style="border-color: var(--border); color: var(--muted);">Start Empty</button>
       </div>
-      <div id="logList" class="overflow-y-auto p-3 space-y-2 flex-1"></div>
     </div>
   </div>
 
@@ -621,22 +592,34 @@
     const state = { theme: safeStorage.get("kembara_theme", "auto"), mode: "all", place: null, year: null, route: null, airline: null, ppPage: 0 };
     let rewardsCfg = safeStorage.get("kembara_rewards_v2", { program: "AUTO", manualEp: 0 });
     const DEFAULT_PROFILE = {
-      surname: "DOE",
-      name: "JOHN",
+      surname: "AMMAR",
+      name: "IZZ",
       docNo: "AA1112223333",
-      dob: "01-01-1990",
+      dob: "01-05-2020",
       pob: "KUALA LUMPUR",
-      height: "180",
+      height: "110",
       sex: "M",
       issue: "01-01-2024",
       expiry: "01-01-2029",
+      photo: "",
       configured: false
     };
     let ownerProfile = safeStorage.get("kembara_owner_v2", DEFAULT_PROFILE);
+    let flights = safeStorage.get(STORAGE_KEY, []);
+    const DEMO_FLIGHTS = [
+      { date: "2026-12-10", flight: "MH70", dep: "KUL", arr: "HND", pnr: "DEMO01", status: "Flown", airline: "MH" },
+      { date: "2026-12-15", flight: "MH71", dep: "HND", arr: "KUL", pnr: "DEMO01", status: "Flown", airline: "MH" },
+      { date: "2026-10-04", flight: "MH2", dep: "KUL", arr: "LHR", pnr: "DEMO02", status: "Flown", airline: "MH" },
+      { date: "2026-10-12", flight: "MH1", dep: "LHR", arr: "KUL", pnr: "DEMO02", status: "Flown", airline: "MH" },
+      { date: "2026-08-18", flight: "MH2614", dep: "KUL", arr: "BKI", pnr: "DEMO03", status: "Flown", airline: "MH" },
+      { date: "2026-08-21", flight: "MH2645", dep: "BKI", arr: "KUL", pnr: "DEMO03", status: "Flown", airline: "MH" }
+    ];
+    const fmtNum = n => Number(n || 0).toLocaleString();
     const flagFor = c => FLAGS[AIRPORTS[c]?.c] || "🏳️";
     const airlineBadge = code => {
       const a = AIRLINES[code] || { name: code, color: "#475569" };
-      return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-black text-white shrink-0" style="background:${a.color}">${code}</span>`;
+      const logoUrl = `https://pics.avs.io/64/64/${encodeURIComponent(code)}.png`;
+      return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-black text-white shrink-0 overflow-hidden bg-white border border-slate-200/70" style="background:${a.color}"><img src="${logoUrl}" alt="${code}" class="w-full h-full object-contain bg-white p-0.5" onerror="this.style.display='none'; this.parentElement.textContent='${code}';" /></span>`;
     };
     const isLocal = f => AIRPORTS[f.dep]?.c === "MY" && AIRPORTS[f.arr]?.c === "MY";
     const pairKey = (a, b) => [a, b].sort().join("-");
@@ -792,28 +775,49 @@
       if (state.ppPage === 0) {
         document.getElementById("passportRouteTicker").textContent = "INTERNATIONAL PASSPORT";
         const p = ownerProfile || DEFAULT_PROFILE;
-        const mrzName = `${(p.surname || "DOE").toUpperCase()}<<${(p.name || "JOHN").toUpperCase().replace(/\s+/g, "<")}`;
+        const mrzName = `${(p.surname || "AMMAR").toUpperCase()}<<${(p.name || "IZZ").toUpperCase().replace(/\s+/g, "<")}`;
         const mrzLine1 = (`P<${mrzName}`).padEnd(44, "<").slice(0, 44);
-        const mrzLine2 = (`${(p.docNo || "AA1112223333").toUpperCase()}<<<<<<${(p.dob || "010190").replace(/\D/g, "").slice(0, 6)}<${p.sex || "M"}`).padEnd(44, "<").slice(0, 44);
+        const mrzLine2 = (`${(p.docNo || "AA1112223333").toUpperCase()}<<<<<<${(p.dob || "010520").replace(/\D/g, "").slice(0, 6)}<${p.sex || "M"}`).padEnd(44, "<").slice(0, 44);
+
+        // Compute summary immigration stamps for top blank area
+        const locStats = {};
+        list.forEach(f => {
+          const km = kmBetween(f.dep, f.arr);
+          const hrs = hrsFor(km);
+          [f.dep, f.arr].forEach(c => {
+            if (!locStats[c]) locStats[c] = { c, count: 0, km: 0, hrs: 0 };
+            locStats[c].count++;
+            locStats[c].km += km;
+            locStats[c].hrs += hrs;
+          });
+        });
+        const topLocs = Object.values(locStats).sort((a, b) => b.count - a.count).slice(0, 4);
+        const sumColors = ["#0f766e", "#b91c1c", "#1d4ed8", "#7c2d12"];
+        const sumShapes = ["imm-stamp-rect", "imm-stamp-oval", "imm-stamp-round", "imm-stamp-hex"];
+        const sumTilts = [-6, 5, -4, 6];
+        const summaryStampsHtml = topLocs.length ? topLocs.map((s, idx) => `
+          <div class="imm-stamp ${sumShapes[idx % 4]} text-center" style="color:${sumColors[idx % 4]}; transform: rotate(${sumTilts[idx % 4]}deg); background: rgba(255,255,255,0.52);">
+            <div class="text-[8px] font-black tracking-wide truncate">${flagFor(s.c)} ${AIRPORTS[s.c]?.city || s.c} (${s.c})</div>
+            <div class="text-[8px] font-mono font-bold">${fmtNum(s.count)}× · ${fmtNum(Math.round(s.km))} km · ${fmtNum(Math.round(s.hrs))}h</div>
+          </div>
+        `).join("") : `<div class="col-span-2 text-center text-[10px] font-mono opacity-45 py-6">Upload or load sample data to stamp your top destinations here.</div>`;
+
+        const photoHtml = p.photo
+          ? `<img src="${p.photo}" alt="Passport Photo" class="w-full h-full object-cover" />`
+          : `<svg viewBox="0 0 80 100" class="w-full h-full"><path d="M12 100 C14 72 28 66 40 66 C52 66 66 72 68 100 Z" fill="#1e3a8a"/><path d="M36 66 L44 66 L42 86 L40 94 L38 86 Z" fill="#b91c1c"/><circle cx="40" cy="40" r="17" fill="#f3d2b3"/><path d="M23 36 C23 20 57 20 57 36 C54 29 26 29 23 36 Z" fill="#0f172a"/></svg>`;
 
         contentEl.innerHTML = `
           <div class="pp-bio-card">
-            <div class="flex items-start justify-between">
-              <div class="text-xs font-mono font-bold tracking-[0.18em] text-sky-900" style="writing-mode: vertical-rl; transform: rotate(180deg);">${p.docNo || "AA1112223333"}</div>
-              <button type="button" id="editProfileBtn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white/80 text-slate-700 active:scale-95 transition">Edit Profile</button>
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-mono font-bold tracking-[0.18em] text-sky-900 shrink-0" style="writing-mode: vertical-rl; transform: rotate(180deg);">${p.docNo || "AA1112223333"}</div>
+              <div class="flex-1 grid grid-cols-2 gap-2.5 items-center justify-items-center py-2 px-1">${summaryStampsHtml}</div>
+              <button type="button" id="editProfileBtn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white/80 text-slate-700 active:scale-95 transition shrink-0">Edit</button>
             </div>
             <div class="my-auto py-2">
               <div class="text-center text-sm font-semibold tracking-[0.18em] text-slate-800 border-y border-slate-300/80 py-1.5 bg-white/60">INTERNATIONAL PASSPORT</div>
               <div class="h-1.5 w-full bg-sky-700 mt-1 mb-3 rounded-full"></div>
               <div class="grid grid-cols-12 gap-2.5 items-start">
-                <div class="col-span-4 aspect-[3/4] rounded-lg bg-white border border-slate-200 flex items-end justify-center overflow-hidden shadow-inner">
-                  <svg viewBox="0 0 80 100" class="w-full h-full">
-                    <path d="M12 100 C14 72 28 66 40 66 C52 66 66 72 68 100 Z" fill="#1e3a8a"/>
-                    <path d="M36 66 L44 66 L42 86 L40 94 L38 86 Z" fill="#b91c1c"/>
-                    <circle cx="40" cy="40" r="17" fill="#f3d2b3"/>
-                    <path d="M23 36 C23 20 57 20 57 36 C54 29 26 29 23 36 Z" fill="#0f172a"/>
-                  </svg>
-                </div>
+                <button type="button" id="bioPhotoBtn" class="col-span-4 aspect-[3/4] rounded-lg bg-white border border-slate-200 flex items-end justify-center overflow-hidden shadow-inner active:scale-95 transition" title="Tap to change photo">${photoHtml}</button>
                 <div class="col-span-4 space-y-1 text-[9px] leading-tight">
                   <div><div class="text-slate-500">Surname</div><div class="font-extrabold text-[11px] uppercase truncate">${p.surname}</div></div>
                   <div><div class="text-slate-500">Name</div><div class="font-extrabold text-[11px] uppercase truncate">${p.name}</div></div>
@@ -841,6 +845,7 @@
             </div>
           </div>`;
         document.getElementById("editProfileBtn")?.addEventListener("click", openProfileSetup);
+        document.getElementById("bioPhotoBtn")?.addEventListener("click", openProfileSetup);
         return;
       }
 
@@ -928,6 +933,8 @@
       document.getElementById("pfSex").value = p.sex || "M";
       document.getElementById("pfIssue").value = p.issue || "";
       document.getElementById("pfExpiry").value = p.expiry || "";
+      const prev = document.getElementById("pfPhotoPreview");
+      if (prev && p.photo) prev.innerHTML = `<img src="${p.photo}" alt="Preview" class="w-full h-full object-cover" />`;
       document.getElementById("profileSetupModal")?.classList.remove("hidden");
     }
 
@@ -940,10 +947,10 @@
 
     function renderAll(refit = false) {
       const list = getFiltered();
-      document.getElementById("kpiFlights").textContent = list.length;
-      document.getElementById("kpiKm").textContent = list.reduce((s, f) => s + kmBetween(f.dep, f.arr), 0).toLocaleString();
-      document.getElementById("kpiHours").textContent = Math.round(list.reduce((s, f) => s + hrsFor(kmBetween(f.dep, f.arr)), 0)) + "h";
-      document.getElementById("kpiAirports").textContent = new Set(list.flatMap(f => [f.dep, f.arr])).size;
+      document.getElementById("kpiFlights").textContent = fmtNum(list.length);
+      document.getElementById("kpiKm").textContent = fmtNum(list.reduce((s, f) => s + kmBetween(f.dep, f.arr), 0));
+      document.getElementById("kpiHours").textContent = fmtNum(Math.round(list.reduce((s, f) => s + hrsFor(kmBetween(f.dep, f.arr)), 0))) + "h";
+      document.getElementById("kpiAirports").textContent = fmtNum(new Set(list.flatMap(f => [f.dep, f.arr])).size);
 
       document.getElementById("pillLocal").classList.toggle("active", state.mode === "local");
       document.getElementById("pillAbroad").classList.toggle("active", state.mode === "abroad");
@@ -975,9 +982,9 @@
         <button data-route="${r.k}" class="rt-btn p-2.5 rounded-2xl border text-left active:scale-95 transition" style="border-color:var(--border);background:${state.route === r.k ? 'var(--accent-soft)' : 'var(--bg)'};">
           <div class="flex items-center justify-between gap-1">
             <div class="text-xs font-extrabold truncate">${flagFor(r.a)} ${r.a} ⇄ ${flagFor(r.b)} ${r.b}</div>
-            <span class="text-sm font-black shrink-0" style="color: var(--accent);">${r.count}×</span>
+            <span class="text-sm font-black shrink-0" style="color: var(--accent);">${fmtNum(r.count)}×</span>
           </div>
-          <div class="text-[10px] font-bold mt-1" style="color:var(--muted);">${r.km.toLocaleString()} km</div>
+          <div class="text-[10px] font-bold mt-1" style="color:var(--muted);">${fmtNum(r.km)} km</div>
         </button>`).join("");
       document.querySelectorAll(".rt-btn").forEach(b => b.addEventListener("click", () => { state.route = state.route === b.dataset.route ? null : b.dataset.route; renderAll(true); }));
 
@@ -987,7 +994,7 @@
         <button data-ap="${c}" class="ap-btn p-2.5 rounded-2xl border text-left active:scale-95 transition" style="border-color:var(--border);background:${state.place === c ? 'var(--accent-soft)' : 'var(--bg)'};">
           <div class="flex items-center justify-between gap-1">
             <div class="text-xs font-extrabold truncate">${flagFor(c)} ${c}</div>
-            <span class="text-sm font-black shrink-0" style="color: #0284c7;">${n}×</span>
+            <span class="text-sm font-black shrink-0" style="color: #0284c7;">${fmtNum(n)}×</span>
           </div>
           <div class="text-[10px] font-bold mt-1 truncate" style="color:var(--muted);">${AIRPORTS[c]?.city || c}</div>
         </button>`).join("");
@@ -1000,7 +1007,7 @@
           <div class="flex items-center gap-1.5 min-w-0">
             ${airlineBadge(code)}<div class="text-[11px] font-extrabold truncate">${AIRLINES[code]?.name || code}</div>
           </div>
-          <span class="text-sm font-black shrink-0" style="color: #d97706;">${n}</span>
+          <span class="text-sm font-black shrink-0" style="color: #d97706;">${fmtNum(n)}</span>
         </button>`).join("");
       document.querySelectorAll(".al-btn").forEach(b => b.addEventListener("click", () => { state.airline = state.airline === b.dataset.al ? null : b.dataset.al; renderAll(true); }));
 
@@ -1029,15 +1036,17 @@
       for (const t of prog.tiers) { if (ep >= t.ep) cur = t; else if (!nxt) nxt = t; }
       const pct = nxt ? Math.min(100, Math.round((ep / nxt.ep) * 100)) : 100;
       document.getElementById("rwYearLabel").textContent = `${rwYear} · ${rewardsCfg.program === "AUTO" ? "Auto-Detected" : "Manual"}`;
-      document.getElementById("rwProgram").textContent = rwFlights.length ? prog.name : "No Flights in " + rwYear;
+      document.getElementById("rwProgram").innerHTML = rwFlights.length
+        ? `<span class="inline-flex items-center gap-2">${airlineBadge(pKey)} <span>${prog.name}</span></span>`
+        : "No Flights in " + rwYear;
       document.getElementById("rwTier").textContent = rwFlights.length ? `${cur.n} · ${prog.alliance} ${cur.ow}` : "Import data or pick another year";
-      document.getElementById("rwEpLine").textContent = `${ep} EP earned`;
-      document.getElementById("rwNextLine").textContent = nxt ? `${Math.max(0, nxt.ep - ep)} EP more to reach ${nxt.n}` : "Top tier reached!";
-      document.getElementById("rwManualNote").textContent = rewardsCfg.manualEp ? `Includes ${rewardsCfg.manualEp > 0 ? '+' : ''}${rewardsCfg.manualEp} manual EP` : "";
+      document.getElementById("rwEpLine").textContent = `${fmtNum(ep)} EP earned`;
+      document.getElementById("rwNextLine").textContent = nxt ? `${fmtNum(Math.max(0, nxt.ep - ep))} EP more to reach ${nxt.n}` : "Top tier reached!";
+      document.getElementById("rwManualNote").textContent = rewardsCfg.manualEp ? `Includes ${rewardsCfg.manualEp > 0 ? '+' : ''}${fmtNum(rewardsCfg.manualEp)} manual EP` : "";
       document.getElementById("rwPct").textContent = pct + "%";
       document.getElementById("rwRing").setAttribute("stroke-dashoffset", String(97.4 - (97.4 * pct) / 100));
-      document.getElementById("rwMissed").textContent = lostCnt ? `${lostCnt} flight(s) (~${lostEp} EP) in ${rwYear} were untagged / non-${prog.alliance} — lost opportunity.` : `All ${rwFlights.length} flight(s) in ${rwYear} align with ${prog.alliance}!`;
-      document.getElementById("rwAlliances").innerHTML = Object.entries(aCnt).map(([k, v]) => `<div class="p-2 rounded-xl border" style="background:var(--bg);border-color:var(--border);"><div class="text-[11px] font-bold">${k}</div><div class="text-[10px]" style="color:var(--muted);">${v} flight(s)${aEp[k] ? ` · ${aEp[k]} EP` : ''}</div></div>`).join("");
+      document.getElementById("rwMissed").textContent = lostCnt ? `${fmtNum(lostCnt)} flight(s) (~${fmtNum(lostEp)} EP) in ${rwYear} were untagged / non-${prog.alliance} — lost opportunity.` : `All ${fmtNum(rwFlights.length)} flight(s) in ${rwYear} align with ${prog.alliance}!`;
+      document.getElementById("rwAlliances").innerHTML = Object.entries(aCnt).map(([k, v]) => `<div class="p-2 rounded-xl border" style="background:var(--bg);border-color:var(--border);"><div class="text-[11px] font-bold">${k}</div><div class="text-[10px]" style="color:var(--muted);">${fmtNum(v)} flight(s)${aEp[k] ? ` · ${fmtNum(aEp[k])} EP` : ''}</div></div>`).join("");
       document.getElementById("rwBenefits").innerHTML = [
         { ok: cur.ep >= 30, txt: "Priority check-in & extra baggage allowance" },
         { ok: cur.ep >= 60, txt: "Lounge access at KUL, LHR, DOH & SIN" },
@@ -1133,9 +1142,28 @@
       });
       on("topImportInput", "change", e => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; });
       on("ppImportInput", "change", e => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; });
-      on("openPassportBtn", "click", () => {
-        document.getElementById("passportOverlay")?.classList.remove("hidden");
-        renderPassport(getFiltered());
+      on("welcomeImportInput", "change", e => {
+        handleJsonFile(e.target.files?.[0]); e.target.value = "";
+        document.getElementById("welcomeDataModal")?.classList.add("hidden");
+      });
+      on("welcomeLoadDemoBtn", "click", () => {
+        flights = DEMO_FLIGHTS.map(f => ({ ...f }));
+        safeStorage.set(STORAGE_KEY, flights);
+        document.getElementById("welcomeDataModal")?.classList.add("hidden");
+        renderAll(true);
+      });
+      on("welcomeSkipBtn", "click", () => document.getElementById("welcomeDataModal")?.classList.add("hidden"));
+      on("pfPhotoInput", "change", e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          ownerProfile.photo = dataUrl;
+          const prev = document.getElementById("pfPhotoPreview");
+          if (prev) prev.innerHTML = `<img src="${dataUrl}" alt="Preview" class="w-full h-full object-cover" />`;
+        };
+        reader.readAsDataURL(file);
       });
       on("closePassportBtn", "click", () => {
         document.getElementById("passportOverlay")?.classList.add("hidden");
@@ -1220,6 +1248,7 @@
           sex: document.getElementById("pfSex").value,
           issue: document.getElementById("pfIssue").value.trim(),
           expiry: document.getElementById("pfExpiry").value.trim(),
+          photo: ownerProfile.photo || "",
           configured: true
         };
         safeStorage.set("kembara_owner_v2", ownerProfile);
@@ -1229,7 +1258,11 @@
       });
       calcPlan();
       renderAll(true);
-      if (!ownerProfile.configured) openProfileSetup();
+      if (!flights.length) {
+        document.getElementById("welcomeDataModal")?.classList.remove("hidden");
+      } else if (!ownerProfile.configured) {
+        openProfileSetup();
+      }
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   </script>
