@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kembara — Flight &amp; Loyalty Radar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --card: rgba(255, 255, 255, 0.90);
+      --card-solid: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+    html.dark {
+      --bg: #0b1220;
+      --card: rgba(15, 23, 42, 0.90);
+      --card-solid: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.18);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    input, select, textarea { font-size: 16px !important; }
+    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    #bottomSheet {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--card);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      border-radius: 26px 26px 0 0;
+      box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.16);
+      display: flex; flex-direction: column;
+      transition: height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      height: 46vh;
+      max-height: 88vh;
+      min-height: 150px;
+    }
+    #bottomSheet.dragging { transition: none !important; }
+    #sheetHandle {
+      touch-action: none;
+      cursor: grab;
+      padding: 12px 0 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    #sheetScroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+      padding: 0 14px 28px;
+    }
+    .plane-icon {
+      pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+    }
+    .filter-pill {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px; border-radius: 14px;
+      font-size: 10px; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+    .filter-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
+    }
+    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
+
+    /* Passport Book & Animations */
+    .passport-book { perspective: 1400px; position: relative; }
+    .passport-page {
+      background: linear-gradient(155deg, #fbf7ee 0%, #f3ecdc 100%);
+      color: #1e293b;
+      border: 1px solid rgba(120, 96, 56, 0.24);
+      box-shadow: inset 0 0 28px rgba(120, 96, 56, 0.09), 0 12px 28px rgba(15, 23, 42, 0.16);
+      transform-origin: left center;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    html.dark .passport-page {
+      background: linear-gradient(155deg, #1e2532 0%, #151b26 100%);
+      color: #e2e8f0;
+      border-color: rgba(212, 175, 55, 0.25);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.35), 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+    .passport-cover {
+      background: linear-gradient(145deg, #102a43 0%, #0b1f33 60%, #071523 100%) !important;
+      color: #f8e3a3 !important;
+      border: 1.5px solid rgba(212, 175, 55, 0.45) !important;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.45), 0 12px 26px rgba(15,23,42,0.28) !important;
+    }
+    .passport-page.flip-out-next { transform: rotateY(-28deg) translateX(-14px); opacity: 0; }
+    .passport-page.flip-out-prev { transform: rotateY(28deg) translateX(14px); opacity: 0; }
+    .passport-stamp {
+      border: 2px dashed currentColor;
+      border-radius: 14px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: transform 0.2s ease;
+    }
+    .passport-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: radial-gradient(circle at top, #172536 0%, #0b1220 100%);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    .passport-overlay.hidden { display: none !important; }
+    .imm-stamp {
+      border: 2.2px solid currentColor;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(255,255,255,0.28);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+      min-width: 0;
+    }
+    html.dark .imm-stamp {
+      background: rgba(15,23,42,0.45);
+    }
+    .imm-stamp-round {
+      border-radius: 999px;
+      border-style: double;
+      border-width: 3px;
+    }
+    .imm-stamp-oval {
+      border-radius: 50% / 44%;
+      border-style: double;
+      border-width: 3.5px;
+      padding: 8px 14px;
+    }
+    .imm-stamp-rect {
+      border-radius: 6px;
+      border-width: 2.2px;
+      padding: 7px 10px;
+    }
+    .imm-stamp-hex {
+      clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+      border: none;
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+      padding: 8px 16px;
+    }
+    .stamp-cluster {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 2px 6px;
+    }
+    /* Bio Page (International Passport Layout) */
+    .pp-bio-card {
+      background:
+        repeating-radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.06) 0 1px, transparent 1px 14px),
+        linear-gradient(160deg, #f8fafc 0%, #eff6ff 55%, #f1f5f9 100%);
+      color: #0f172a;
+      border: 4px solid #1e293b;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      overflow: hidden;
+    }
+    .pp-mrz {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      line-height: 1.35;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    @keyframes flyAcrossPassport {
+      0% { left: -6%; opacity: 0; transform: translateY(4px) rotate(90deg); }
+      15% { opacity: 1; }
+      50% { transform: translateY(-6px) rotate(82deg); }
+      85% { opacity: 1; }
+      100% { left: 102%; opacity: 0; transform: translateY(4px) rotate(96deg); }
+    }
+    .passport-plane-flight {
+      position: absolute;
+      top: 10px;
+      left: -6%;
+      animation: flyAcrossPassport 5.4s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 5;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22));
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Top Floating Header & Filter Row -->
+  <div class="fixed top-0 left-0 right-0 z-30 p-3 space-y-2 pointer-events-none">
+    <div class="glass rounded-2xl px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #0f766e, #0ea5e9);">
+          <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none">
+            <path d="M5 24C11 18 20 15 31 15" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>
+            <path d="M7 21.5L29 11L21 26L18 19.5L7 21.5Z" fill="#ffffff"/>
+            <circle cx="9" cy="24" r="2" fill="#fde047"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold leading-tight truncate">Kembara</div>
+          <div class="text-[11px] truncate" style="color: var(--muted);">Flight &amp; Loyalty Radar</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="openPassportBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white shadow-sm inline-flex items-center gap-1.5" style="background: #1e293b;" title="Open Full-Screen Passport">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="10.5" r="3.5"/><path d="M8.5 10.5h7M12 7a5.5 5.5 0 000 7M8.5 17.5h7"/></svg>
+          <span>Passport</span>
+        </button>
+        <label class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer" style="background: #0284c7;">
+          Import
+          <input id="topImportInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="themeBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border" style="border-color: var(--border); background: var(--card-solid);">Auto</button>
+        <button id="addBtn" class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-sm" style="background: var(--accent);">+</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-5 gap-1.5 pointer-events-auto">
+      <button id="pillLocal" class="filter-pill">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>
+        <span>Local</span>
+      </button>
+      <button id="pillAbroad" class="filter-pill">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg>
+        <span>Abroad</span>
+      </button>
+      <button id="pillPlaces" class="filter-pill">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M6 16V8l6-4 6 4v8"/></svg>
+        <span id="placesLabel">Places</span>
+      </button>
+      <button id="pillYears" class="filter-pill">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span id="yearsLabel">Years</span>
+      </button>
+      <button id="pillReset" class="filter-pill">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>All Trips</span>
+      </button>
+    </div>
+
+    <div id="resetBar" class="hidden glass rounded-xl px-3 py-1.5 flex items-center justify-between text-xs pointer-events-auto">
+      <span id="resetLabel" class="font-semibold truncate pr-2">Filtered</span>
+      <button id="resetBarBtn" class="px-2.5 py-1 rounded-lg font-bold text-white shrink-0" style="background: #ef4444;">Reset View</button>
+    </div>
+  </div>
+
+  <!-- Draggable Bottom Sheet -->
+  <div id="bottomSheet">
+    <div id="sheetHandle">
+      <div class="w-11 h-1.5 rounded-full" style="background: var(--muted); opacity: 0.45;"></div>
+    </div>
+
+    <div class="px-3 pb-2 shrink-0">
+      <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl border" style="border-color: var(--border); background: var(--bg);">
+        <button data-tab="overview" class="tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all" style="background: var(--card-solid); color: var(--text);">Overview</button>
+        <button data-tab="rewards" class="tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all" style="color: var(--muted);">Rewards</button>
+        <button data-tab="plan" class="tab-btn py-1.5 rounded-xl text-[11px] font-bold transition-all" style="color: var(--muted);">Plan</button>
+      </div>
+    </div>
+
+    <div id="sheetScroll">
+      <!-- OVERVIEW -->
+      <div id="tab-overview" class="space-y-3">
+        <div class="grid grid-cols-4 gap-2">
+          <button id="kpiFlightsBtn" class="p-2.5 rounded-2xl border text-left transition active:scale-95" style="background: var(--card-solid); border-color: var(--border);">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center mb-1.5" style="background: var(--accent-soft); color: var(--accent);">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+            </div>
+            <div id="kpiFlights" class="text-base font-extrabold leading-none">0</div>
+            <div class="text-[10px] font-semibold mt-1" style="color: var(--muted);">Flights ↗</div>
+          </button>
+          <div class="p-2.5 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center mb-1.5" style="background: rgba(14,165,233,0.12); color: #0284c7;">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+            </div>
+            <div id="kpiKm" class="text-base font-extrabold leading-none truncate">0</div>
+            <div class="text-[10px] font-semibold mt-1" style="color: var(--muted);">km</div>
+          </div>
+          <div class="p-2.5 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center mb-1.5" style="background: rgba(245,158,11,0.14); color: #d97706;">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <div id="kpiHours" class="text-base font-extrabold leading-none">0h</div>
+            <div class="text-[10px] font-semibold mt-1" style="color: var(--muted);">Hours</div>
+          </div>
+          <div class="p-2.5 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+            <div class="w-6 h-6 rounded-lg flex items-center justify-center mb-1.5" style="background: rgba(16,185,129,0.14); color: #059669;">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>
+            </div>
+            <div id="kpiAirports" class="text-base font-extrabold leading-none">0</div>
+            <div class="text-[10px] font-semibold mt-1" style="color: var(--muted);">Places</div>
+          </div>
+        </div>
+
+        <button id="openLogBtn" class="w-full py-2.5 px-3 rounded-2xl text-xs font-bold text-white flex items-center justify-between shadow-sm" style="background: var(--accent);">
+          <span>Browse Complete Flight Log &amp; Refs</span>
+          <span>Open ↗</span>
+        </button>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-bold">Flights by Year</div>
+            <div class="text-[10px]" style="color: var(--muted);">Tap bar to filter</div>
+          </div>
+          <div id="yearChart" class="flex items-end gap-1.5 h-24 pt-2 overflow-x-auto"></div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-bold">Top Routes</div>
+            <div class="text-[10px]" style="color: var(--muted);">Tap card to zoom</div>
+          </div>
+          <div id="topRoutes" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-bold">Top Airports</div>
+            <div class="text-[10px]" style="color: var(--muted);">Tap card to filter</div>
+          </div>
+          <div id="topAirports" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="text-xs font-bold mb-2">Top Airlines</div>
+          <div id="airlineBreakdown" class="grid grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- REWARDS -->
+      <div id="tab-rewards" class="hidden space-y-3">
+        <div class="p-3.5 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div id="rwYearLabel" class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">Detected from Data</div>
+              <div id="rwProgram" class="text-sm font-extrabold mt-0.5">Scanning flights…</div>
+              <div id="rwTier" class="text-xs font-semibold mt-0.5" style="color: var(--muted);">—</div>
+            </div>
+            <button id="editRewardsBtn" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border" style="border-color: var(--border);">Edit</button>
+          </div>
+          <div class="mt-3 flex items-center gap-3">
+            <div class="relative w-16 h-16 shrink-0">
+              <svg viewBox="0 0 36 36" class="w-16 h-16 -rotate-90">
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="3.5"/>
+                <circle id="rwRing" cx="18" cy="18" r="15.5" fill="none" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4"/>
+              </svg>
+              <div id="rwPct" class="absolute inset-0 flex items-center justify-center text-xs font-extrabold">0%</div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div id="rwEpLine" class="text-sm font-extrabold">0 EP</div>
+              <div id="rwNextLine" class="text-xs mt-0.5" style="color: var(--muted);">—</div>
+              <div id="rwManualNote" class="text-[10px] mt-1" style="color: var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="text-xs font-bold mb-1">Lost Opportunity (Untagged / Non-Alliance)</div>
+          <div id="rwMissed" class="text-xs" style="color: var(--muted);">Checking flights…</div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="text-xs font-bold mb-2">Detected Loyalty Activity</div>
+          <div id="rwAlliances" class="grid grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <div class="p-3 rounded-2xl border" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="text-xs font-bold mb-2">Route &amp; Tier Benefits</div>
+          <div id="rwBenefits" class="space-y-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- PLAN -->
+      <div id="tab-plan" class="hidden space-y-3">
+        <div class="p-3.5 rounded-2xl border space-y-2.5" style="background: var(--card-solid); border-color: var(--border);">
+          <div class="text-xs font-bold">City-Friendly Journey Planner</div>
+          <input id="planFrom" list="cityList" value="Kuala Lumpur" class="w-full px-3 py-2 rounded-xl border outline-none" style="background: var(--bg); border-color: var(--border);" placeholder="From (City or Code)" />
+          <input id="planTo" list="cityList" value="Tokyo" class="w-full px-3 py-2 rounded-xl border outline-none" style="background: var(--bg); border-color: var(--border);" placeholder="To (City or Code)" />
+          <select id="planCabin" class="w-full px-3 py-2 rounded-xl border outline-none" style="background: var(--bg); border-color: var(--border);">
+            <option value="Y">Economy</option>
+            <option value="J">Business Class</option>
+          </select>
+          <button id="planCalcBtn" class="w-full py-2.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Suggest Best Route &amp; Points</button>
+        </div>
+        <div id="planResult" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Switchable Passport View (Default on Load) -->
+  <div id="passportOverlay" class="passport-overlay">
+    <div class="flex items-center justify-between gap-2 pb-3 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-amber-200 shrink-0" style="background: rgba(212,175,55,0.18); border: 1px solid rgba(212,175,55,0.45);">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="10.5" r="3.5"/><path d="M8.5 10.5h7M12 7a5.5 5.5 0 000 7M8.5 17.5h7"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold text-amber-200 leading-tight truncate">Kembara Passport</div>
+          <div class="text-[10px] text-slate-300 truncate">Timeline · Latest First</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <label class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-white cursor-pointer" style="background: rgba(2,132,199,0.9);">
+          Import
+          <input id="ppImportInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="closePassportBtn" class="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-900 bg-amber-300 shadow active:scale-95 transition">🗺 Map View</button>
+      </div>
+    </div>
+
+    <div class="passport-book flex-1 flex flex-col min-h-0">
+      <div id="passportPage" class="passport-page rounded-3xl p-3 flex-1 flex flex-col justify-between overflow-hidden">
+        <div id="passportContent" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
+        <div class="pt-2 mt-2 border-t flex items-center justify-between text-[10px] font-mono opacity-75 shrink-0" style="border-color: rgba(120,96,56,0.28);">
+          <span id="passportRouteTicker">KEMBARA E-PASSPORT</span>
+          <span id="passportPageNum">Page 1 / 1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pt-3 shrink-0">
+      <button id="ppPrevBtn" class="flex-1 py-3 rounded-2xl text-xs font-bold text-slate-100 border active:scale-95 transition" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16);">← Newer Page</button>
+      <button id="ppNextBtn" class="flex-1 py-3 rounded-2xl text-xs font-bold text-slate-900 bg-amber-300 active:scale-95 transition shadow">Flip Older →</button>
+    </div>
+  </div>
+
+  <!-- First-Time Passport Profile Setup Modal -->
+  <div id="profileSetupModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.72); backdrop-filter: blur(6px);">
+    <form id="profileSetupForm" class="w-full max-w-sm rounded-3xl border p-4 space-y-2.5 max-h-[88vh] overflow-y-auto" style="background: var(--card-solid); border-color: var(--border);">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-extrabold">Setup Kembara Passport</div>
+          <div class="text-[11px]" style="color: var(--muted);">Appears on Page 1 of your passport</div>
+        </div>
+        <button type="button" id="closeProfileBtn" class="w-7 h-7 rounded-lg border text-xs font-bold" style="border-color: var(--border);">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Surname</label>
+          <input id="pfSurname" type="text" required placeholder="AYUB" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Given Name</label>
+          <input id="pfName" type="text" required placeholder="MOHD FAUZI" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Passport No.</label>
+          <input id="pfDocNo" type="text" required placeholder="AA1112223333" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Birth</label>
+          <input id="pfDob" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Place of Birth</label>
+          <input id="pfPob" type="text" placeholder="KUALA LUMPUR" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border uppercase" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div>
+            <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Height</label>
+            <input id="pfHeight" type="text" placeholder="180" class="w-full mt-0.5 px-2 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Sex</label>
+            <select id="pfSex" class="w-full mt-0.5 px-1.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
+              <option value="M">M</option>
+              <option value="F">F</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Issue</label>
+          <input id="pfIssue" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase" style="color: var(--muted);">Date of Expiry</label>
+          <input id="pfExpiry" type="text" placeholder="DD-MM-YYYY" class="w-full mt-0.5 px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" />
+        </div>
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Save Passport Profile</button>
+    </form>
+  </div>
+
+  <!-- Edit Rewards Modal -->
+  <div id="rewardsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.55); backdrop-filter: blur(4px);">
+    <form id="rewardsForm" class="w-full max-w-xs rounded-3xl border p-4 space-y-3" style="background: var(--card-solid); border-color: var(--border);">
+      <div class="flex items-center justify-between">
+        <div class="text-sm font-extrabold">Rewards Settings</div>
+        <button type="button" id="closeRewardsBtn" class="w-7 h-7 rounded-lg border text-xs font-bold" style="border-color: var(--border);">✕</button>
+      </div>
+      <select id="rwProgSelect" class="w-full px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);">
+        <option value="AUTO">Auto-Detect from Flight Data</option>
+        <option value="MH">Malaysia Airlines Enrich (oneworld)</option>
+        <option value="QR">Qatar Privilege Club (oneworld)</option>
+        <option value="SQ">Singapore KrisFlyer (Star Alliance)</option>
+        <option value="KL">Flying Blue (SkyTeam)</option>
+      </select>
+      <input id="rwManualInput" type="number" step="1" class="w-full px-2.5 py-2 rounded-xl border" style="background: var(--bg); border-color: var(--border);" placeholder="Manual EP adjustment" />
+      <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white" style="background: var(--accent);">Update Rewards</button>
+    </form>
+  </div>
+
+  <!-- City Datalist -->
+  <datalist id="cityList"></datalist>
+
+  <!-- Detailed Flight Log Modal -->
+  <div id="logModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(15,23,42,0.55); backdrop-filter: blur(4px);">
+    <div class="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border flex flex-col max-h-[86vh]" style="background: var(--card-solid); border-color: var(--border);">
+      <div class="p-3.5 border-b flex items-center justify-between" style="border-color: var(--border);">
+        <div>
+          <div class="text-sm font-extrabold">Detailed Flight Log</div>
+          <div id="logCount" class="text-[11px]" style="color: var(--muted);">0 flights</div>
+        </div>
+        <button id="closeLogBtn" class="w-8 h-8 rounded-xl border font-bold" style="border-color: var(--border);">✕</button>
+      </div>
+      <div class="p-3 border-b" style="border-color: var(--border);">
+        <input id="logSearch" type="text" placeholder="Search flight no., PNR, city, or date..." class="w-full px-3 py-2 rounded-xl border outline-none text-sm" style="background: var(--bg); border-color: var(--border);" />
+        <div class="mt-2 flex items-center gap-2">
+          <label class="flex-1 text-center py-1.5 px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer" style="border-color: var(--border); background: var(--bg);">
+            Import JSON Backup
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="exportJsonBtn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border" style="border-color: var(--border); background: var(--bg);">Export JSON</button>
+        </div>
+      </div>
+      <div id="logList" class="overflow-y-auto p-3 space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    const safeStorage = {
+      get(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+    };
+
+    const STORAGE_KEY = "kembara_flights_v1";
+    const FLAGS = { MY:"🇲🇾", SG:"🇸🇬", TH:"🇹🇭", ID:"🇮🇩", VN:"🇻🇳", GB:"🇬🇧", NL:"🇳🇱", QA:"🇶🇦", JP:"🇯🇵", KR:"🇰🇷", TW:"🇹🇼", HK:"🇭🇰", AU:"🇦🇺", AE:"🇦🇪", TR:"🇹🇷", FR:"🇫🇷", DE:"🇩🇪", CH:"🇨🇭", US:"🇺🇸", SE:"🇸🇪", PL:"🇵🇱", EG:"🇪🇬", PH:"🇵🇭", IN:"🇮🇳" };
+    const AIRPORTS = {
+      KUL:{city:"Kuala Lumpur",c:"MY",lat:2.7456,lon:101.7072}, SZB:{city:"Subang",c:"MY",lat:3.1306,lon:101.5493},
+      BKI:{city:"Kota Kinabalu",c:"MY",lat:5.9372,lon:116.0512}, BTU:{city:"Bintulu",c:"MY",lat:3.1238,lon:113.0205},
+      MYY:{city:"Miri",c:"MY",lat:4.3220,lon:113.9868}, KCH:{city:"Kuching",c:"MY",lat:1.4847,lon:110.3469},
+      SBW:{city:"Sibu",c:"MY",lat:2.2616,lon:111.9853}, JHB:{city:"Johor Bahru",c:"MY",lat:1.6413,lon:103.6696},
+      KBR:{city:"Kota Bharu",c:"MY",lat:6.1668,lon:102.2930}, KUA:{city:"Kuantan",c:"MY",lat:3.7754,lon:103.2090},
+      KTE:{city:"Kerteh",c:"MY",lat:4.5372,lon:103.4268}, PEN:{city:"Penang",c:"MY",lat:5.2971,lon:100.2769},
+      SIN:{city:"Singapore",c:"SG",lat:1.3644,lon:103.9915}, BKK:{city:"Bangkok",c:"TH",lat:13.6900,lon:100.7501},
+      HND:{city:"Tokyo",c:"JP",lat:35.5494,lon:139.7798}, ICN:{city:"Seoul",c:"KR",lat:37.4602,lon:126.4407},
+      GMP:{city:"Seoul Gimpo",c:"KR",lat:37.5583,lon:126.7906}, PUS:{city:"Busan",c:"KR",lat:35.1795,lon:128.9382},
+      DOH:{city:"Doha",c:"QA",lat:25.2731,lon:51.6081}, AUH:{city:"Abu Dhabi",c:"AE",lat:24.4330,lon:54.6511},
+      CAI:{city:"Cairo",c:"EG",lat:30.1219,lon:31.4056}, LHR:{city:"London",c:"GB",lat:51.4700,lon:-0.4543},
+      AMS:{city:"Amsterdam",c:"NL",lat:52.3105,lon:4.7683}, GOT:{city:"Gothenburg",c:"SE",lat:57.6628,lon:12.2798},
+      WAW:{city:"Warsaw",c:"PL",lat:52.1657,lon:20.9671}, KRK:{city:"Krakow",c:"PL",lat:50.0777,lon:19.7848},
+      SYD:{city:"Sydney",c:"AU",lat:-33.9399,lon:151.1753}, DXB:{city:"Dubai",c:"AE",lat:25.2532,lon:55.3657}
+    };
+    const AIRLINES = {
+      MH:{name:"Malaysia Airlines",color:"#0c4a6e",alliance:"oneworld"},
+      QR:{name:"Qatar Airways",color:"#7c2d12",alliance:"oneworld"},
+      BA:{name:"British Airways",color:"#1e3a8a",alliance:"oneworld"},
+      JL:{name:"Japan Airlines",color:"#b91c1c",alliance:"oneworld"},
+      AK:{name:"AirAsia",color:"#dc2626",alliance:"LCC"},
+      OD:{name:"Batik Air",color:"#1d4ed8",alliance:"LCC"},
+      KL:{name:"KLM",color:"#0284c7",alliance:"SkyTeam"},
+      KE:{name:"Korean Air",color:"#0369a1",alliance:"SkyTeam"},
+      SQ:{name:"Singapore Airlines",color:"#b45309",alliance:"Star Alliance"},
+      LO:{name:"LOT Polish",color:"#1e40af",alliance:"Star Alliance"},
+      EY:{name:"Etihad",color:"#a16207",alliance:"Partner"}
+    };
+    const PROGRAMS = {
+      MH:{name:"Malaysia Airlines Enrich",alliance:"oneworld",tiers:[{n:"Blue",ep:0,ow:"Member"},{n:"Silver",ep:30,ow:"Ruby"},{n:"Gold",ep:60,ow:"Sapphire"},{n:"Platinum",ep:100,ow:"Emerald"}]},
+      QR:{name:"Qatar Privilege Club",alliance:"oneworld",tiers:[{n:"Burgundy",ep:0,ow:"Member"},{n:"Silver",ep:30,ow:"Ruby"},{n:"Gold",ep:60,ow:"Sapphire"},{n:"Platinum",ep:100,ow:"Emerald"}]},
+      SQ:{name:"Singapore KrisFlyer",alliance:"Star Alliance",tiers:[{n:"Member",ep:0,ow:"Base"},{n:"Elite Silver",ep:30,ow:"Silver"},{n:"Elite Gold",ep:60,ow:"Gold"}]},
+      KL:{name:"Flying Blue",alliance:"SkyTeam",tiers:[{n:"Explorer",ep:0,ow:"Base"},{n:"Silver",ep:30,ow:"Elite"},{n:"Gold",ep:60,ow:"Elite Plus"},{n:"Platinum",ep:100,ow:"Elite Plus"}]}
+    };
+
+    const state = { theme: safeStorage.get("kembara_theme", "auto"), mode: "all", place: null, year: null, route: null, airline: null, ppPage: 0 };
+    let rewardsCfg = safeStorage.get("kembara_rewards_v2", { program: "AUTO", manualEp: 0 });
+    const DEFAULT_PROFILE = {
+      surname: "DOE",
+      name: "JOHN",
+      docNo: "AA1112223333",
+      dob: "01-01-1990",
+      pob: "KUALA LUMPUR",
+      height: "180",
+      sex: "M",
+      issue: "01-01-2024",
+      expiry: "01-01-2029",
+      configured: false
+    };
+    let ownerProfile = safeStorage.get("kembara_owner_v2", DEFAULT_PROFILE);
+    const flagFor = c => FLAGS[AIRPORTS[c]?.c] || "🏳️";
+    const airlineBadge = code => {
+      const a = AIRLINES[code] || { name: code, color: "#475569" };
+      return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[10px] font-black text-white shrink-0" style="background:${a.color}">${code}</span>`;
+    };
+    const isLocal = f => AIRPORTS[f.dep]?.c === "MY" && AIRPORTS[f.arr]?.c === "MY";
+    const pairKey = (a, b) => [a, b].sort().join("-");
+    function kmBetween(a, b) {
+      const A = AIRPORTS[a], B = AIRPORTS[b];
+      if (!A || !B) return 0;
+      const R = 6371, dLat = (B.lat - A.lat) * Math.PI / 180, dLon = (B.lon - A.lon) * Math.PI / 180;
+      const x = Math.sin(dLat/2)**2 + Math.cos(A.lat*Math.PI/180)*Math.cos(B.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
+    }
+    const hrsFor = km => km > 0 ? (km / 760) + 0.45 : 0;
+    function resolveCode(input) {
+      const q = (input || "").trim().toUpperCase();
+      if (AIRPORTS[q]) return q;
+      const low = (input || "").trim().toLowerCase();
+      return Object.keys(AIRPORTS).find(k => AIRPORTS[k].city.toLowerCase().includes(low)) || null;
+    }
+    function bearingDeg(p1, p2) {
+      const lat1 = p1[0] * Math.PI / 180, lat2 = p2[0] * Math.PI / 180;
+      const dLon = (p2[1] - p1[1]) * Math.PI / 180;
+      const y = Math.sin(dLon) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    let map, tileLayer, arcLayer = L.layerGroup(), planeLayer = L.layerGroup(), animTimers = [];
+    function applyTheme() {
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const dark = state.theme === "dark" || (state.theme === "auto" && prefersDark);
+      document.documentElement.classList.toggle("dark", dark);
+      document.getElementById("themeBtn").textContent = state.theme === "auto" ? "Auto" : (dark ? "Night" : "Day");
+      if (tileLayer && map) map.removeLayer(tileLayer);
+      if (map) {
+        tileLayer = L.tileLayer(
+          dark ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          { maxZoom: 18, attribution: "&copy; OpenStreetMap" }
+        ).addTo(map);
+      }
+    }
+
+    function initMap() {
+      map = L.map("map", { zoomControl: false, worldCopyJump: true }).setView([4.2, 108.5], 5);
+      arcLayer.addTo(map);
+      planeLayer.addTo(map);
+      applyTheme();
+      setTimeout(() => { try { map.invalidateSize(); } catch {} }, 250);
+      window.addEventListener("resize", () => { try { map.invalidateSize(); } catch {} });
+    }
+
+    function curvedPoints(a, b, steps = 28) {
+      const pts = [];
+      const dist = Math.hypot(b.lon - a.lon, b.lat - a.lat);
+      const mx = (a.lat + b.lat) / 2 + Math.min(18, dist * 0.22);
+      const my = (a.lon + b.lon) / 2;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        pts.push([(1-t)*(1-t)*a.lat + 2*(1-t)*t*mx + t*t*b.lat, (1-t)*(1-t)*a.lon + 2*(1-t)*t*my + t*t*b.lon]);
+      }
+      return pts;
+    }
+
+    function renderMap(list) {
+      animTimers.forEach(id => cancelAnimationFrame(id));
+      animTimers = [];
+      arcLayer.clearLayers();
+      planeLayer.clearLayers();
+      const coords = [], drawn = new Set();
+      const dirSet = new Set(list.map(f => `${f.dep}->${f.arr}`));
+
+      list.forEach(f => {
+        const A = AIRPORTS[f.dep], B = AIRPORTS[f.arr];
+        if (!A || !B) return;
+        coords.push([A.lat, A.lon], [B.lat, B.lon]);
+        const pk = pairKey(f.dep, f.arr);
+        const pts = curvedPoints(A, B, 28);
+        const isOW = AIRLINES[f.airline]?.alliance === "oneworld";
+        L.polyline(pts, {
+          color: isOW ? "#0f766e" : "#f59e0b",
+          weight: state.route === pk ? 3.5 : 1.8,
+          opacity: drawn.has(pk) ? 0.22 : 0.72
+        }).on("click", () => { state.route = state.route === pk ? null : pk; renderAll(true); }).addTo(arcLayer);
+
+        if (!drawn.has(pk) && drawn.size < 12) {
+          drawn.add(pk);
+          const hasReturn = dirSet.has(`${f.arr}->${f.dep}`);
+          const marker = L.marker(pts[0], {
+            icon: L.divIcon({
+              className: "plane-icon",
+              html: `<svg width="16" height="16" viewBox="0 0 24 24" fill="${isOW ? '#0f766e' : '#f59e0b'}" style="transform-origin:center;"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`,
+              iconSize: [16, 16]
+            })
+          }).addTo(planeLayer);
+          let t = Math.random(), dir = 1;
+          const speed = 0.0014 + Math.random() * 0.0011;
+          const step = () => {
+            t += speed * dir;
+            if (t >= 1) { if (hasReturn) { t = 1; dir = -1; } else { t = 0; } }
+            else if (t <= 0) { t = 0; dir = 1; }
+            const idx = Math.min(pts.length - 1, Math.max(0, Math.floor(t * (pts.length - 1))));
+            const nxtIdx = dir === 1 ? Math.min(pts.length - 1, idx + 1) : Math.max(0, idx - 1);
+            const cur = pts[idx], nxt = pts[nxtIdx];
+            marker.setLatLng(cur);
+            if (cur !== nxt) {
+              const svg = marker.getElement()?.querySelector("svg");
+              if (svg) svg.style.transform = `rotate(${bearingDeg(cur, nxt)}deg)`;
+            }
+            animTimers.push(requestAnimationFrame(step));
+          };
+          step();
+        }
+      });
+
+      new Set(list.flatMap(f => [f.dep, f.arr])).forEach(code => {
+        const ap = AIRPORTS[code]; if (!ap) return;
+        L.circleMarker([ap.lat, ap.lon], {
+          radius: (code === "KUL" || code === "LHR" || code === "DOH") ? 5.5 : 4,
+          fillColor: (code === "KUL" || code === "LHR" || code === "DOH") ? "#f59e0b" : "#14b8a6",
+          color: "#ffffff", weight: 1.5, fillOpacity: 0.95
+        }).bindTooltip(`${flagFor(code)} ${code} · ${ap.city}`).on("click", () => {
+          state.place = state.place === code ? null : code; renderAll(true);
+        }).addTo(arcLayer);
+      });
+
+      if (coords.length) {
+        map.fitBounds(L.latLngBounds(coords), { paddingTopLeft: [18, 138], paddingBottomRight: [18, 250] });
+      }
+    }
+
+    function getFiltered() {
+      return flights.filter(f => {
+        if (state.mode === "local" && !isLocal(f)) return false;
+        if (state.mode === "abroad" && isLocal(f)) return false;
+        if (state.place && f.dep !== state.place && f.arr !== state.place) return false;
+        if (state.year && !String(f.date).startsWith(state.year)) return false;
+        if (state.route && pairKey(f.dep, f.arr) !== state.route) return false;
+        if (state.airline && f.airline !== state.airline) return false;
+        return true;
+      });
+    }
+
+    function renderPassport(list) {
+      const pageEl = document.getElementById("passportPage");
+      const contentEl = document.getElementById("passportContent");
+      const timeline = [...list].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+      const perPage = 2; // Strictly 2 trips per page so zero scrolling is ever needed
+      const stampPages = Math.max(1, Math.ceil(timeline.length / perPage));
+      const totalPages = 1 + stampPages; // Page 1 = International Passport Bio Profile
+      state.ppPage = Math.max(0, Math.min(state.ppPage, totalPages - 1));
+      document.getElementById("passportPageNum").textContent = `Page ${state.ppPage + 1} / ${totalPages}`;
+      pageEl.classList.remove("passport-cover");
+
+      // PAGE 0: International Passport Bio Profile Page
+      if (state.ppPage === 0) {
+        document.getElementById("passportRouteTicker").textContent = "INTERNATIONAL PASSPORT";
+        const p = ownerProfile || DEFAULT_PROFILE;
+        const mrzName = `${(p.surname || "DOE").toUpperCase()}<<${(p.name || "JOHN").toUpperCase().replace(/\s+/g, "<")}`;
+        const mrzLine1 = (`P<${mrzName}`).padEnd(44, "<").slice(0, 44);
+        const mrzLine2 = (`${(p.docNo || "AA1112223333").toUpperCase()}<<<<<<${(p.dob || "010190").replace(/\D/g, "").slice(0, 6)}<${p.sex || "M"}`).padEnd(44, "<").slice(0, 44);
+
+        contentEl.innerHTML = `
+          <div class="pp-bio-card">
+            <div class="flex items-start justify-between">
+              <div class="text-xs font-mono font-bold tracking-[0.18em] text-sky-900" style="writing-mode: vertical-rl; transform: rotate(180deg);">${p.docNo || "AA1112223333"}</div>
+              <button type="button" id="editProfileBtn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border border-slate-300 bg-white/80 text-slate-700 active:scale-95 transition">Edit Profile</button>
+            </div>
+            <div class="my-auto py-2">
+              <div class="text-center text-sm font-semibold tracking-[0.18em] text-slate-800 border-y border-slate-300/80 py-1.5 bg-white/60">INTERNATIONAL PASSPORT</div>
+              <div class="h-1.5 w-full bg-sky-700 mt-1 mb-3 rounded-full"></div>
+              <div class="grid grid-cols-12 gap-2.5 items-start">
+                <div class="col-span-4 aspect-[3/4] rounded-lg bg-white border border-slate-200 flex items-end justify-center overflow-hidden shadow-inner">
+                  <svg viewBox="0 0 80 100" class="w-full h-full">
+                    <path d="M12 100 C14 72 28 66 40 66 C52 66 66 72 68 100 Z" fill="#1e3a8a"/>
+                    <path d="M36 66 L44 66 L42 86 L40 94 L38 86 Z" fill="#b91c1c"/>
+                    <circle cx="40" cy="40" r="17" fill="#f3d2b3"/>
+                    <path d="M23 36 C23 20 57 20 57 36 C54 29 26 29 23 36 Z" fill="#0f172a"/>
+                  </svg>
+                </div>
+                <div class="col-span-4 space-y-1 text-[9px] leading-tight">
+                  <div><div class="text-slate-500">Surname</div><div class="font-extrabold text-[11px] uppercase truncate">${p.surname}</div></div>
+                  <div><div class="text-slate-500">Name</div><div class="font-extrabold text-[11px] uppercase truncate">${p.name}</div></div>
+                  <div><div class="text-slate-500">Date of birth</div><div class="font-bold">${p.dob}</div></div>
+                  <div><div class="text-slate-500">Place of birth</div><div class="font-bold uppercase truncate">${p.pob}</div></div>
+                  <div><div class="text-slate-500">Date of issue</div><div class="font-bold">${p.issue}</div></div>
+                  <div><div class="text-slate-500">Date of expire</div><div class="font-bold">${p.expiry}</div></div>
+                </div>
+                <div class="col-span-4 space-y-1.5 text-[9px] leading-tight">
+                  <div><div class="text-slate-500">Passport Nº</div><div class="font-extrabold text-[10px] truncate">${p.docNo}</div></div>
+                  <div class="pt-3"><div class="text-slate-500">Height</div><div class="font-bold">${p.height}</div></div>
+                  <div><div class="text-slate-500">Sex</div><div class="font-bold">${p.sex}</div></div>
+                  <div>
+                    <div class="text-slate-500">Holder signature</div>
+                    <svg viewBox="0 0 120 26" class="w-full h-5 mt-0.5" fill="none">
+                      <path d="M4 20 C12 4, 18 22, 26 12 C32 6, 36 20, 46 15 C58 10, 68 20, 82 14 C94 9, 102 18, 114 13" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-300/80 bg-white/55 -mx-3 -mb-3 px-3 pb-2">
+              <div class="pp-mrz">${mrzLine1}</div>
+              <div class="pp-mrz">${mrzLine2}</div>
+            </div>
+          </div>`;
+        document.getElementById("editProfileBtn")?.addEventListener("click", openProfileSetup);
+        return;
+      }
+
+      // STAMP PAGES (Latest trips first, zero scroll)
+      const dataIdx = state.ppPage - 1;
+      const slice = timeline.slice(dataIdx * perPage, (dataIdx + 1) * perPage);
+      const latest = slice[0];
+      document.getElementById("passportRouteTicker").textContent = latest
+        ? `${latest.date} · ${latest.dep} ✈ ${latest.arr}`
+        : "KEMBARA E-PASSPORT";
+
+      const stampColors = ["#0f766e", "#b91c1c", "#1d4ed8", "#7c2d12"];
+      const shapes = ["imm-stamp-rect", "imm-stamp-oval", "imm-stamp-round", "imm-stamp-hex"];
+      const cardsHtml = slice.map((f, i) => {
+        const col = stampColors[(dataIdx * 2 + i) % stampColors.length];
+        const depShape = shapes[(dataIdx + i) % shapes.length];
+        const arrShape = shapes[(dataIdx + i + 1) % shapes.length];
+        const depTilt = [-6, 4.5, -4, 6.5][(dataIdx + i) % 4];
+        const arrTilt = [5.5, -6, 5, -4.5][(dataIdx + i) % 4];
+        const depShift = i % 2 === 0 ? "self-start ml-1" : "self-end mr-1";
+        const arrShift = i % 2 === 0 ? "self-end mr-1" : "self-start ml-1";
+        const depCity = (AIRPORTS[f.dep]?.city || f.dep).toUpperCase();
+        const arrCity = (AIRPORTS[f.arr]?.city || f.arr).toUpperCase();
+        const fmtDate = String(f.date || "").replace(/-/g, ".");
+        const curveOutId = `ppCurveOut_${dataIdx}_${i}`;
+        const curveRetId = `ppCurveRet_${dataIdx}_${i}`;
+        const hasReturn = timeline.some(x => x.dep === f.arr && x.arr === f.dep && x.pnr && x.pnr === f.pnr);
+        // Diagonal, spacious paths with gentle spiral loops touching both staggered stamps
+        const outD = i % 2 === 0
+          ? "M 54 6 C 142 -4, 152 38, 120 34 C 90 30, 102 4, 134 18 C 166 32, 166 56, 174 70"
+          : "M 174 6 C 86 -4, 76 38, 108 34 C 138 30, 126 4, 94 18 C 62 32, 62 56, 54 70";
+        const retD = i % 2 === 0
+          ? "M 164 72 C 92 84, 34 64, 38 38 C 42 18, 72 20, 68 38 C 64 56, 36 32, 48 8"
+          : "M 64 72 C 136 84, 194 64, 190 38 C 186 18, 156 20, 160 38 C 164 56, 192 32, 180 8";
+        // Crisp right-pointing airplane silhouette so rotate="auto" points the nose forward
+        const planePath = "M 10 0 L 2 -2.2 L -2 -7.5 L -4.2 -7.5 L -1.8 -1.8 L -6.5 -1.4 L -8.2 -3.5 L -9.6 -3.5 L -8.4 0 L -9.6 3.5 L -8.2 3.5 L -6.5 1.4 L -1.8 1.8 L -4.2 7.5 L -2 7.5 L 2 2.2 Z";
+        return `
+          <div class="stamp-cluster flex-1 justify-center border-b border-dashed last:border-b-0" style="border-color: rgba(120,96,56,0.22);">
+            <div class="flex items-center justify-between text-[9px] font-mono opacity-65 px-1">
+              <span class="font-bold">${f.flight} · ${f.pnr || f.status}${hasReturn ? " · ROUND TRIP" : ""}</span>
+              <span>${f.date || "—"}</span>
+            </div>
+            <div class="relative flex flex-col items-center">
+              <div class="imm-stamp ${depShape} ${depShift} max-w-[74%] text-center relative z-10" style="color:${col}; transform: rotate(${depTilt}deg);">
+                <div class="text-[8px] font-bold tracking-[0.16em] opacity-85">DEPARTED ↗ ${fmtDate}</div>
+                <div class="text-xs font-black tracking-wide truncate">${flagFor(f.dep)} ${depCity}</div>
+                <div class="text-[8px] font-mono opacity-75">PORT: ${f.dep}</div>
+              </div>
+              <!-- Tilted diagonal SVG route path(s) with spiral loops touching both stamps -->
+              <svg viewBox="0 0 228 76" class="w-full h-[68px] -my-4 overflow-visible relative z-0">
+                <path id="${curveOutId}" d="${outD}" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.72"/>
+                <path d="${planePath}" fill="${col}">
+                  <animateMotion dur="4.2s" repeatCount="indefinite" rotate="auto">
+                    <mpath href="#${curveOutId}"/>
+                  </animateMotion>
+                </path>
+                ${hasReturn ? `
+                <path id="${curveRetId}" d="${retD}" fill="none" stroke="${col}" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.58"/>
+                <path d="${planePath}" fill="${col}" opacity="0.88">
+                  <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite" rotate="auto">
+                    <mpath href="#${curveRetId}"/>
+                  </animateMotion>
+                </path>` : ""}
+              </svg>
+              <div class="imm-stamp ${arrShape} ${arrShift} max-w-[74%] text-center relative z-10" style="color:${col}; transform: rotate(${arrTilt}deg);">
+                <div class="text-[8px] font-bold tracking-[0.16em] opacity-85">↘ ARRIVED · ${fmtDate}</div>
+                <div class="text-xs font-black tracking-wide truncate">${flagFor(f.arr)} ${arrCity}</div>
+                <div class="text-[8px] font-mono opacity-75">IMMIGRATION · ${f.arr}</div>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+
+      contentEl.innerHTML = `<div class="text-[10px] font-bold uppercase tracking-widest opacity-60 pb-1">Travel Timeline · Stamp Page ${dataIdx + 1}</div><div class="flex-1 flex flex-col justify-evenly min-h-0">${cardsHtml || `<div class="text-xs opacity-60 py-10 text-center">Import your JSON to populate immigration stamps!</div>`}</div>`;
+    }
+
+    function openProfileSetup() {
+      const p = ownerProfile || DEFAULT_PROFILE;
+      document.getElementById("pfSurname").value = p.surname || "";
+      document.getElementById("pfName").value = p.name || "";
+      document.getElementById("pfDocNo").value = p.docNo || "";
+      document.getElementById("pfDob").value = p.dob || "";
+      document.getElementById("pfPob").value = p.pob || "";
+      document.getElementById("pfHeight").value = p.height || "";
+      document.getElementById("pfSex").value = p.sex || "M";
+      document.getElementById("pfIssue").value = p.issue || "";
+      document.getElementById("pfExpiry").value = p.expiry || "";
+      document.getElementById("profileSetupModal")?.classList.remove("hidden");
+    }
+
+    function flipPassport(delta) {
+      const pageEl = document.getElementById("passportPage");
+      const cls = delta > 0 ? "flip-out-next" : "flip-out-prev";
+      pageEl.classList.add(cls);
+      setTimeout(() => { state.ppPage += delta; renderPassport(getFiltered()); pageEl.classList.remove(cls); }, 200);
+    }
+
+    function renderAll(refit = false) {
+      const list = getFiltered();
+      document.getElementById("kpiFlights").textContent = list.length;
+      document.getElementById("kpiKm").textContent = list.reduce((s, f) => s + kmBetween(f.dep, f.arr), 0).toLocaleString();
+      document.getElementById("kpiHours").textContent = Math.round(list.reduce((s, f) => s + hrsFor(kmBetween(f.dep, f.arr)), 0)) + "h";
+      document.getElementById("kpiAirports").textContent = new Set(list.flatMap(f => [f.dep, f.arr])).size;
+
+      document.getElementById("pillLocal").classList.toggle("active", state.mode === "local");
+      document.getElementById("pillAbroad").classList.toggle("active", state.mode === "abroad");
+      document.getElementById("pillPlaces").classList.toggle("active", !!state.place);
+      document.getElementById("pillYears").classList.toggle("active", !!state.year);
+      document.getElementById("placesLabel").textContent = state.place || "Places";
+      document.getElementById("yearsLabel").textContent = state.year || "Years";
+
+      const hasFilter = state.mode !== "all" || state.place || state.year || state.route || state.airline;
+      document.getElementById("resetBar").classList.toggle("hidden", !hasFilter);
+      if (hasFilter) {
+        document.getElementById("resetLabel").textContent = "Showing: " + [state.mode !== "all" ? state.mode : "", state.place, state.year, state.route?.replace("-", " ⇄ "), state.airline].filter(Boolean).join(" · ");
+      }
+
+      const byYear = {};
+      flights.forEach(f => { const y = String(f.date).slice(0,4); if (y) byYear[y] = (byYear[y] || 0) + 1; });
+      const years = Object.keys(byYear).sort();
+      const maxY = Math.max(1, ...Object.values(byYear));
+      document.getElementById("yearChart").innerHTML = years.map(y => {
+        const h = Math.max(14, Math.round((byYear[y] / maxY) * 68));
+        const active = state.year === y;
+        return `<button data-year="${y}" class="yr-bar flex-1 min-w-[30px] flex flex-col items-center gap-1"><span class="text-[9px] font-bold" style="color:var(--muted);">${byYear[y]}</span><div class="w-full rounded-t-lg" style="height:${h}px;background:${active ? '#f59e0b' : 'var(--accent)'};opacity:${!state.year || active ? 1 : 0.35};"></div><span class="text-[9px] font-bold">${y.slice(2)}</span></button>`;
+      }).join("");
+      document.querySelectorAll(".yr-bar").forEach(b => b.addEventListener("click", () => { state.year = state.year === b.dataset.year ? null : b.dataset.year; renderAll(true); }));
+
+      const rMap = {};
+      list.forEach(f => { const k = pairKey(f.dep, f.arr); rMap[k] = rMap[k] || { k, a: f.dep, b: f.arr, count: 0, km: kmBetween(f.dep, f.arr) }; rMap[k].count++; });
+      document.getElementById("topRoutes").innerHTML = Object.values(rMap).sort((a,b) => b.count - a.count).slice(0, 6).map(r => `
+        <button data-route="${r.k}" class="rt-btn p-2.5 rounded-2xl border text-left active:scale-95 transition" style="border-color:var(--border);background:${state.route === r.k ? 'var(--accent-soft)' : 'var(--bg)'};">
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-extrabold truncate">${flagFor(r.a)} ${r.a} ⇄ ${flagFor(r.b)} ${r.b}</div>
+            <span class="text-sm font-black shrink-0" style="color: var(--accent);">${r.count}×</span>
+          </div>
+          <div class="text-[10px] font-bold mt-1" style="color:var(--muted);">${r.km.toLocaleString()} km</div>
+        </button>`).join("");
+      document.querySelectorAll(".rt-btn").forEach(b => b.addEventListener("click", () => { state.route = state.route === b.dataset.route ? null : b.dataset.route; renderAll(true); }));
+
+      const apMap = {};
+      list.forEach(f => { [f.dep, f.arr].forEach(c => { apMap[c] = (apMap[c] || 0) + 1; }); });
+      document.getElementById("topAirports").innerHTML = Object.entries(apMap).sort((a,b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `
+        <button data-ap="${c}" class="ap-btn p-2.5 rounded-2xl border text-left active:scale-95 transition" style="border-color:var(--border);background:${state.place === c ? 'var(--accent-soft)' : 'var(--bg)'};">
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-xs font-extrabold truncate">${flagFor(c)} ${c}</div>
+            <span class="text-sm font-black shrink-0" style="color: #0284c7;">${n}×</span>
+          </div>
+          <div class="text-[10px] font-bold mt-1 truncate" style="color:var(--muted);">${AIRPORTS[c]?.city || c}</div>
+        </button>`).join("");
+      document.querySelectorAll(".ap-btn").forEach(b => b.addEventListener("click", () => { state.place = state.place === b.dataset.ap ? null : b.dataset.ap; renderAll(true); }));
+
+      const alMap = {};
+      list.forEach(f => { alMap[f.airline] = (alMap[f.airline] || 0) + 1; });
+      document.getElementById("airlineBreakdown").innerHTML = Object.entries(alMap).sort((a,b) => b[1] - a[1]).slice(0, 6).map(([code, n]) => `
+        <button data-al="${code}" class="al-btn p-2.5 rounded-2xl border flex items-center justify-between gap-1.5 text-left active:scale-95 transition" style="border-color:var(--border);background:${state.airline === code ? 'var(--accent-soft)' : 'var(--bg)'};">
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${airlineBadge(code)}<div class="text-[11px] font-extrabold truncate">${AIRLINES[code]?.name || code}</div>
+          </div>
+          <span class="text-sm font-black shrink-0" style="color: #d97706;">${n}</span>
+        </button>`).join("");
+      document.querySelectorAll(".al-btn").forEach(b => b.addEventListener("click", () => { state.airline = state.airline === b.dataset.al ? null : b.dataset.al; renderAll(true); }));
+
+      // Rewards (Auto-detected from actual flying data)
+      const rwYear = state.year || String(new Date().getFullYear());
+      const rwFlights = flights.filter(f => String(f.date).startsWith(rwYear));
+      const aCnt = { oneworld: 0, "Star Alliance": 0, SkyTeam: 0, Untagged: 0 };
+      const aEp = { oneworld: 0, "Star Alliance": 0, SkyTeam: 0 };
+      rwFlights.forEach(f => {
+        const al = AIRLINES[f.airline]?.alliance;
+        const pts = Math.max(1, Math.round(kmBetween(f.dep, f.arr) / 550));
+        if (al === "oneworld" || al === "Star Alliance" || al === "SkyTeam") { aCnt[al]++; aEp[al] += pts; }
+        else aCnt.Untagged++;
+      });
+      let pKey = "MH";
+      if (rewardsCfg.program !== "AUTO" && PROGRAMS[rewardsCfg.program]) pKey = rewardsCfg.program;
+      else {
+        const top = Object.entries(aEp).sort((a, b) => b[1] - a[1])[0]?.[0];
+        pKey = top === "Star Alliance" ? "SQ" : (top === "SkyTeam" ? "KL" : "MH");
+      }
+      const prog = PROGRAMS[pKey];
+      const ep = Number(rewardsCfg.manualEp || 0) + (aEp[prog.alliance] || 0);
+      const lostCnt = rwFlights.filter(f => AIRLINES[f.airline]?.alliance !== prog.alliance).length;
+      const lostEp = rwFlights.reduce((s, f) => AIRLINES[f.airline]?.alliance !== prog.alliance ? s + Math.max(1, Math.round(kmBetween(f.dep, f.arr) / 550)) : s, 0);
+      let cur = prog.tiers[0], nxt = null;
+      for (const t of prog.tiers) { if (ep >= t.ep) cur = t; else if (!nxt) nxt = t; }
+      const pct = nxt ? Math.min(100, Math.round((ep / nxt.ep) * 100)) : 100;
+      document.getElementById("rwYearLabel").textContent = `${rwYear} · ${rewardsCfg.program === "AUTO" ? "Auto-Detected" : "Manual"}`;
+      document.getElementById("rwProgram").textContent = rwFlights.length ? prog.name : "No Flights in " + rwYear;
+      document.getElementById("rwTier").textContent = rwFlights.length ? `${cur.n} · ${prog.alliance} ${cur.ow}` : "Import data or pick another year";
+      document.getElementById("rwEpLine").textContent = `${ep} EP earned`;
+      document.getElementById("rwNextLine").textContent = nxt ? `${Math.max(0, nxt.ep - ep)} EP more to reach ${nxt.n}` : "Top tier reached!";
+      document.getElementById("rwManualNote").textContent = rewardsCfg.manualEp ? `Includes ${rewardsCfg.manualEp > 0 ? '+' : ''}${rewardsCfg.manualEp} manual EP` : "";
+      document.getElementById("rwPct").textContent = pct + "%";
+      document.getElementById("rwRing").setAttribute("stroke-dashoffset", String(97.4 - (97.4 * pct) / 100));
+      document.getElementById("rwMissed").textContent = lostCnt ? `${lostCnt} flight(s) (~${lostEp} EP) in ${rwYear} were untagged / non-${prog.alliance} — lost opportunity.` : `All ${rwFlights.length} flight(s) in ${rwYear} align with ${prog.alliance}!`;
+      document.getElementById("rwAlliances").innerHTML = Object.entries(aCnt).map(([k, v]) => `<div class="p-2 rounded-xl border" style="background:var(--bg);border-color:var(--border);"><div class="text-[11px] font-bold">${k}</div><div class="text-[10px]" style="color:var(--muted);">${v} flight(s)${aEp[k] ? ` · ${aEp[k]} EP` : ''}</div></div>`).join("");
+      document.getElementById("rwBenefits").innerHTML = [
+        { ok: cur.ep >= 30, txt: "Priority check-in & extra baggage allowance" },
+        { ok: cur.ep >= 60, txt: "Lounge access at KUL, LHR, DOH & SIN" },
+        { ok: cur.ep >= 100, txt: "First Class lounge & dedicated desk" }
+      ].map(b => `<div class="flex items-center gap-2"><span class="${b.ok ? 'text-emerald-600' : 'opacity-40'} font-bold">${b.ok ? '✓' : '○'}</span><span>${b.txt}</span></div>`).join("");
+
+      renderPassport(list);
+      if (refit) renderMap(list);
+    }
+
+    function handleJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (Array.isArray(parsed) && parsed.length) {
+            flights = parsed.map(f => ({
+              date: f.date || "", flight: (f.flight || f.flightNumber || "").toUpperCase(),
+              dep: (f.dep || "").toUpperCase(), arr: (f.arr || "").toUpperCase(),
+              pnr: (f.pnr || "").toUpperCase(), status: f.status || "Flown",
+              airline: (f.airline || String(f.flight || "").slice(0, 2)).toUpperCase()
+            }));
+            safeStorage.set(STORAGE_KEY, flights);
+            renderAll(true);
+          }
+        } catch {}
+      };
+      reader.readAsText(file);
+    }
+
+    function openLogModal() {
+      const q = (document.getElementById("logSearch").value || "").toLowerCase();
+      const filtered = getFiltered().filter(f => !q || `${f.flight} ${f.pnr} ${f.dep} ${f.arr} ${f.date}`.toLowerCase().includes(q));
+      document.getElementById("logCount").textContent = `${filtered.length} flights`;
+      document.getElementById("logList").innerHTML = filtered.map(f => `
+        <div class="p-2.5 rounded-2xl border flex items-center justify-between gap-2" style="background:var(--bg);border-color:var(--border);">
+          <div class="min-w-0"><div class="text-xs font-extrabold">${flagFor(f.dep)} ${f.dep} → ${flagFor(f.arr)} ${f.arr} · ${f.flight}</div><div class="text-[11px]" style="color:var(--muted);">${f.date} · Ref: ${f.pnr || '—'} · ${f.status}</div></div>
+          ${airlineBadge(f.airline)}
+        </div>`).join("") || `<div class="text-xs text-center py-6" style="color:var(--muted);">No matching flights.</div>`;
+      document.getElementById("logModal").classList.remove("hidden");
+    }
+
+    function openPicker(type) {
+      document.getElementById("pickerTitle").textContent = type === "place" ? "Select Place" : "Select Year";
+      const items = type === "place" ? [...new Set(flights.flatMap(f => [f.dep, f.arr]))].sort() : [...new Set(flights.map(f => String(f.date).slice(0,4)))].sort().reverse();
+      const el = document.getElementById("pickerList");
+      el.innerHTML = `<button data-v="" class="pk-item w-full text-left px-3 py-2 rounded-xl text-xs font-bold" style="background:var(--bg);">All</button>` +
+        items.map(v => `<button data-v="${v}" class="pk-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold">${type === "place" ? `${flagFor(v)} ${v} · ${AIRPORTS[v]?.city || v}` : v}</button>`).join("");
+      el.querySelectorAll(".pk-item").forEach(b => b.addEventListener("click", () => {
+        if (type === "place") state.place = b.dataset.v || null; else state.year = b.dataset.v || null;
+        document.getElementById("pickerModal").classList.add("hidden"); renderAll(true);
+      }));
+      document.getElementById("pickerModal").classList.remove("hidden");
+    }
+
+    function calcPlan() {
+      const from = resolveCode(document.getElementById("planFrom").value), to = resolveCode(document.getElementById("planTo").value);
+      const cabin = document.getElementById("planCabin").value;
+      const out = document.getElementById("planResult");
+      if (!from || !to) { out.innerHTML = `<div class="p-3 rounded-2xl text-xs bg-amber-100 text-amber-800">Try Kuala Lumpur, Tokyo, London, Doha, or Sydney.</div>`; return; }
+      const km = kmBetween(from, to), ep = Math.max(2, Math.round((km / 550) * (cabin === "J" ? 2 : 1)));
+      out.innerHTML = `<div class="p-3.5 rounded-2xl border space-y-1.5" style="background:var(--card-solid);border-color:var(--border);"><div class="text-xs font-extrabold">${flagFor(from)} ${from} → ${flagFor(to)} ${to}</div><div class="text-[11px]" style="color:var(--muted);">${km.toLocaleString()} km · ${hrsFor(km).toFixed(1)}h · +${ep} EP (${cabin === 'J' ? 'Business' : 'Economy'})</div></div>`;
+    }
+
+    function wireSheetDrag() {
+      const sheet = document.getElementById("bottomSheet"), handle = document.getElementById("sheetHandle");
+      let startY = 0, startH = 0, dragging = false;
+      const start = y => { dragging = true; startY = y; startH = sheet.getBoundingClientRect().height; sheet.classList.add("dragging"); };
+      const move = y => { if (dragging) sheet.style.height = Math.min(window.innerHeight * 0.88, Math.max(150, startH + (startY - y))) + "px"; };
+      const end = () => {
+        if (!dragging) return; dragging = false; sheet.classList.remove("dragging");
+        const h = sheet.getBoundingClientRect().height, vh = window.innerHeight;
+        sheet.style.height = [165, vh * 0.46, vh * 0.84].reduce((a, b) => Math.abs(b - h) < Math.abs(a - h) ? b : a) + "px";
+      };
+      handle.addEventListener("touchstart", e => start(e.touches[0].clientY), { passive: true });
+      window.addEventListener("touchmove", e => move(e.touches[0].clientY), { passive: true });
+      window.addEventListener("touchend", end);
+      handle.addEventListener("mousedown", e => start(e.clientY));
+      window.addEventListener("mousemove", e => move(e.clientY));
+      window.addEventListener("mouseup", end);
+    }
+
+    function boot() {
+      const cityListEl = document.getElementById("cityList");
+      if (cityListEl) cityListEl.innerHTML = Object.entries(AIRPORTS).map(([k, v]) => `<option value="${v.city} (${k})"></option>`).join("");
+      initMap();
+      wireSheetDrag();
+      const on = (id, evt, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(evt, fn); };
+      on("themeBtn", "click", () => {
+        state.theme = state.theme === "auto" ? "light" : (state.theme === "light" ? "dark" : "auto");
+        safeStorage.set("kembara_theme", state.theme); applyTheme();
+      });
+      on("topImportInput", "change", e => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; });
+      on("ppImportInput", "change", e => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; });
+      on("openPassportBtn", "click", () => {
+        document.getElementById("passportOverlay")?.classList.remove("hidden");
+        renderPassport(getFiltered());
+      });
+      on("closePassportBtn", "click", () => {
+        document.getElementById("passportOverlay")?.classList.add("hidden");
+        setTimeout(() => { try { map.invalidateSize(); } catch {} }, 120);
+      });
+      on("importJsonInput", "change", e => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; });
+      on("exportJsonBtn", "click", () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(flights, null, 2)], { type: "application/json" }));
+        a.download = "kembara-flights-data.json"; a.click(); URL.revokeObjectURL(a.href);
+      });
+      on("pillLocal", "click", () => { state.mode = state.mode === "local" ? "all" : "local"; renderAll(true); });
+      on("pillAbroad", "click", () => { state.mode = state.mode === "abroad" ? "all" : "abroad"; renderAll(true); });
+      on("pillPlaces", "click", () => openPicker("place"));
+      on("pillYears", "click", () => openPicker("year"));
+      const resetAll = () => { state.mode = "all"; state.place = null; state.year = null; state.route = null; state.airline = null; renderAll(true); };
+      on("pillReset", "click", resetAll);
+      on("resetBarBtn", "click", resetAll);
+      document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+        const t = btn.dataset.tab;
+        ["overview","rewards","plan"].forEach(id => document.getElementById("tab-" + id)?.classList.toggle("hidden", id !== t));
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          const active = b === btn;
+          b.style.background = active ? "var(--card-solid)" : "transparent";
+          b.style.color = active ? "var(--text)" : "var(--muted)";
+        });
+      }));
+      on("ppPrevBtn", "click", () => flipPassport(-1));
+      on("ppNextBtn", "click", () => flipPassport(1));
+      on("kpiFlightsBtn", "click", openLogModal);
+      on("openLogBtn", "click", openLogModal);
+      on("logSearch", "input", openLogModal);
+      on("closeLogBtn", "click", () => document.getElementById("logModal")?.classList.add("hidden"));
+      on("closePickerBtn", "click", () => document.getElementById("pickerModal")?.classList.add("hidden"));
+      on("addBtn", "click", () => { const fd = document.getElementById("fDate"); if (fd) fd.value = new Date().toISOString().slice(0,10); document.getElementById("addModal")?.classList.remove("hidden"); });
+      on("closeAddBtn", "click", () => document.getElementById("addModal")?.classList.add("hidden"));
+      on("addFlightForm", "submit", e => {
+        e.preventDefault();
+        const dep = resolveCode(document.getElementById("fDep").value), arr = resolveCode(document.getElementById("fArr").value);
+        if (!dep || !arr) return;
+        const fl = document.getElementById("fNum").value.trim().toUpperCase();
+        flights.unshift({ date: document.getElementById("fDate").value, flight: fl, dep, arr, pnr: document.getElementById("fPnr").value.trim().toUpperCase() || "MANUAL", status: document.getElementById("fStatus").value, airline: fl.slice(0, 2) });
+        safeStorage.set(STORAGE_KEY, flights);
+        document.getElementById("addModal")?.classList.add("hidden"); renderAll(true);
+      });
+      on("editRewardsBtn", "click", () => {
+        document.getElementById("rwProgSelect").value = rewardsCfg.program;
+        document.getElementById("rwManualInput").value = rewardsCfg.manualEp || 0;
+        document.getElementById("rewardsModal")?.classList.remove("hidden");
+      });
+      on("closeRewardsBtn", "click", () => document.getElementById("rewardsModal")?.classList.add("hidden"));
+      on("rewardsForm", "submit", e => {
+        e.preventDefault();
+        rewardsCfg = { program: document.getElementById("rwProgSelect").value, manualEp: Number(document.getElementById("rwManualInput").value || 0) };
+        safeStorage.set("kembara_rewards_v2", rewardsCfg);
+        document.getElementById("rewardsModal")?.classList.add("hidden"); renderAll(false);
+      });
+      on("planCalcBtn", "click", calcPlan);
+      on("closeProfileBtn", "click", () => document.getElementById("profileSetupModal")?.classList.add("hidden"));
+      on("profileSetupForm", "submit", e => {
+        e.preventDefault();
+        ownerProfile = {
+          surname: document.getElementById("pfSurname").value.trim().toUpperCase(),
+          name: document.getElementById("pfName").value.trim().toUpperCase(),
+          docNo: document.getElementById("pfDocNo").value.trim().toUpperCase(),
+          dob: document.getElementById("pfDob").value.trim(),
+          pob: document.getElementById("pfPob").value.trim().toUpperCase(),
+          height: document.getElementById("pfHeight").value.trim(),
+          sex: document.getElementById("pfSex").value,
+          issue: document.getElementById("pfIssue").value.trim(),
+          expiry: document.getElementById("pfExpiry").value.trim(),
+          configured: true
+        };
+        safeStorage.set("kembara_owner_v2", ownerProfile);
+        document.getElementById("profileSetupModal")?.classList.add("hidden");
+        state.ppPage = 0;
+        renderPassport(getFiltered());
+      });
+      calcPlan();
+      renderAll(true);
+      if (!ownerProfile.configured) openProfileSetup();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  </script>
+</body>
+</html>
