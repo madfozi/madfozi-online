@@ -96,6 +96,9 @@
       box-shadow: 0 6px 16px rgba(15, 118, 110, 0.28);
     }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
+    html.dark .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(85%);
+    }
 
     /* Passport Book & Animations */
     .passport-book { perspective: 1400px; position: relative; }
@@ -564,6 +567,7 @@
             <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
           </label>
           <button id="exportJsonBtn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold border" style="border-color: var(--border); background: var(--bg);">Export JSON</button>
+          <button id="downloadDemoBtn" class="flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold text-white" style="background: #0284c7;">Demo JSON</button>
         </div>
       </div>
       <div id="logList" class="overflow-y-auto p-3 space-y-2 flex-1"></div>
@@ -667,7 +671,7 @@
       if (tileLayer && map) map.removeLayer(tileLayer);
       if (map) {
         tileLayer = L.tileLayer(
-          dark ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+          "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
           { maxZoom: 18, attribution: "&copy; OpenStreetMap" }
         ).addTo(map);
       }
@@ -1142,6 +1146,19 @@
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(flights, null, 2)], { type: "application/json" }));
         a.download = "kembara-flights-data.json"; a.click(); URL.revokeObjectURL(a.href);
+      });
+      on("downloadDemoBtn", "click", () => {
+        const demo = [
+          { date: "2026-12-10", flight: "MH70", dep: "KUL", arr: "HND", pnr: "DEMO01", status: "Flown", airline: "MH" },
+          { date: "2026-12-15", flight: "MH71", dep: "HND", arr: "KUL", pnr: "DEMO01", status: "Flown", airline: "MH" },
+          { date: "2026-10-04", flight: "MH2", dep: "KUL", arr: "LHR", pnr: "DEMO02", status: "Flown", airline: "MH" },
+          { date: "2026-10-12", flight: "MH1", dep: "LHR", arr: "KUL", pnr: "DEMO02", status: "Flown", airline: "MH" },
+          { date: "2026-08-18", flight: "MH2614", dep: "KUL", arr: "BKI", pnr: "DEMO03", status: "Flown", airline: "MH" },
+          { date: "2026-08-21", flight: "MH2645", dep: "BKI", arr: "KUL", pnr: "DEMO03", status: "Flown", airline: "MH" }
+        ];
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(demo, null, 2)], { type: "application/json" }));
+        a.download = "kembara-demo-data.json"; a.click(); URL.revokeObjectURL(a.href);
       });
       on("pillLocal", "click", () => { state.mode = state.mode === "local" ? "all" : "local"; renderAll(true); });
       on("pillAbroad", "click", () => { state.mode = state.mode === "abroad" ? "all" : "abroad"; renderAll(true); });
