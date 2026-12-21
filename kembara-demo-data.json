@@ -1,0 +1,8 @@
+[
+{ "date": "2026-12-10", "flight": "MH70", "dep": "KUL", "arr": "HND", "pnr": "DEMO01", "status": "Flown", "airline": "MH" },
+{ "date": "2026-12-15", "flight": "MH71", "dep": "HND", "arr": "KUL", "pnr": "DEMO01", "status": "Flown", "airline": "MH" },
+{ "date": "2026-10-04", "flight": "MH2", "dep": "KUL", "arr": "LHR", "pnr": "DEMO02", "status": "Flown", "airline": "MH" },
+{ "date": "2026-10-12", "flight": "MH1", "dep": "LHR", "arr": "KUL", "pnr": "DEMO02", "status": "Flown", "airline": "MH" },
+{ "date": "2026-08-18", "flight": "MH2614", "dep": "KUL", "arr": "BKI", "pnr": "DEMO03", "status": "Flown", "airline": "MH" },
+{ "date": "2026-08-21", "flight": "MH2645", "dep": "BKI", "arr": "KUL", "pnr": "DEMO03", "status": "Flown", "airline": "MH" }
+]
