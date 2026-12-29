@@ -42,7 +42,7 @@
       min-height: 100vh;
     }
 
-    /* Sidebar (TeamStat style) */
+    /* Sidebar */
     .sidebar {
       width: 230px;
       background: var(--sidebar-bg);
@@ -140,6 +140,18 @@
       font-size: 0.84rem;
       outline: none;
     }
+    .btn-pill {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-pill:hover { border-color: var(--accent-pink); color: var(--accent-pink); }
     .gw-badge {
       background: var(--sidebar-bg);
       color: #fff;
@@ -171,6 +183,8 @@
       margin-bottom: 12px;
       font-weight: 700;
       font-size: 0.95rem;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .stat-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 600; }
     .stat-val { font-size: 1.22rem; font-weight: 800; margin: 5px 0 2px; color: var(--text); }
@@ -180,7 +194,7 @@
     .accent-green { color: var(--accent-green); }
 
     /* Table */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; min-width: 660px; }
     th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
     th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; cursor: pointer; user-select: none; }
@@ -196,7 +210,7 @@
       background: rgba(255,30,110,0.12); color: var(--accent-pink); font-weight: 700; margin-left: 4px;
     }
 
-    /* Comparison Progress Bars (TeamStat Match stats style) */
+    /* Comparison Progress Bars */
     .bar-group { margin: 12px 0; }
     .bar-labels { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
     .bar-track { display: flex; height: 9px; border-radius: 999px; overflow: hidden; background: var(--card-sub); gap: 3px; }
@@ -209,14 +223,14 @@
       border-radius: 999px; font-weight: 700; font-size: 0.8rem; cursor: pointer;
     }
     textarea.banter {
-      width: 100%; min-height: 320px; background: var(--card-sub); color: var(--text);
+      width: 100%; min-height: 360px; background: var(--card-sub); color: var(--text);
       border: 1px solid var(--border); border-radius: 12px; padding: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; line-height: 1.5;
     }
-    .chart-box { position: relative; height: 340px; width: 100%; }
+    .chart-box { position: relative; height: 380px; width: 100%; }
     .loader { text-align: center; padding: 70px 20px; color: var(--muted); font-weight: 600; }
 
-    /* ===== FPL PITCH LINE-UP MODAL (Image 2 Style) ===== */
+    /* ===== FPL PITCH LINE-UP MODAL ===== */
     .modal-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(18, 5, 22, 0.72);
       z-index: 1000; align-items: center; justify-content: center; padding: 14px;
@@ -253,8 +267,7 @@
     /* Football Pitch */
     .pitch-wrap {
       border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2);
-      background:
-        repeating-linear-gradient(180deg, #3ca856 0px, #3ca856 54px, #35994d 54px, #35994d 108px);
+      background: repeating-linear-gradient(180deg, #3ca856 0px, #3ca856 54px, #35994d 54px, #35994d 108px);
       position: relative; padding: 16px 10px 14px;
     }
     .pitch-box-top {
@@ -311,66 +324,62 @@
     .bench-label { color: #fff; font-size: 0.7rem; font-weight: 800; margin-bottom: 4px; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
     .bench-slot .player-card { width: 100%; }
 
-    /* Responsive */
     /* ===== TABLET (<= 1024px) ===== */
-@media (max-width: 1024px) {
-  .sidebar { width: 200px; }
-  .content { padding: 18px 16px 40px; }
-  .player-card { width: 92px; }
-}
+    @media (max-width: 1024px) {
+      .sidebar { width: 200px; }
+      .content { padding: 18px 16px 40px; }
+      .player-card { width: 92px; }
+    }
 
-/* ===== TABLET PORTRAIT & LARGE PHONES (<= 820px) ===== */
-@media (max-width: 820px) {
-  body { flex-direction: column; }
-  .sidebar {
-    width: 100%; height: auto; position: sticky; top: 0; z-index: 50;
-    flex-direction: row; overflow-x: auto; padding: 10px 12px;
-    align-items: center; gap: 6px; scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .sidebar::-webkit-scrollbar { display: none; }
-  .brand { padding: 0 8px 0 2px; font-size: 0.98rem; white-space: nowrap; }
-  .nav-item { width: auto; padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; white-space: nowrap; }
-  .sidebar-footer { margin: 0 0 0 auto; border: none; padding: 0; flex-shrink: 0; }
+    /* ===== TABLET PORTRAIT & LARGE PHONES (<= 820px) ===== */
+    @media (max-width: 820px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%; height: auto; position: sticky; top: 0; z-index: 50;
+        flex-direction: row; overflow-x: auto; padding: 10px 12px;
+        align-items: center; gap: 6px; scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .sidebar::-webkit-scrollbar { display: none; }
+      .brand { padding: 0 8px 0 2px; font-size: 0.98rem; white-space: nowrap; }
+      .nav-item { width: auto; padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; white-space: nowrap; }
+      .sidebar-footer { margin: 0 0 0 auto; border: none; padding: 0; flex-shrink: 0; }
 
-  .topbar { padding: 12px 14px; }
-  .topbar-right { width: 100%; }
-  .search-input { flex: 1; min-width: 150px; }
-  .content { padding: 14px 12px 36px; }
-  .chart-box { height: 280px; }
-}
+      .topbar { padding: 12px 14px; }
+      .topbar-right { width: 100%; }
+      .search-input { flex: 1; min-width: 150px; }
+      .content { padding: 14px 12px 36px; }
+      .chart-box { height: 290px; }
+    }
 
-/* ===== MOBILE PHONES (<= 480px) ===== */
-@media (max-width: 480px) {
-  .grid-3, .grid-2 { grid-template-columns: 1fr; gap: 12px; }
-  .card { padding: 14px; border-radius: 14px; }
-  .card-head { flex-wrap: wrap; gap: 8px; }
-  .modal-backdrop { padding: 6px; }
-  .modal-top { padding: 12px 14px; }
-  .modal-body { padding: 12px 10px 18px; }
+    /* ===== MOBILE PHONES (<= 480px) ===== */
+    @media (max-width: 480px) {
+      .grid-3, .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 14px; border-radius: 14px; }
+      .modal-backdrop { padding: 6px; }
+      .modal-top { padding: 12px 14px; }
+      .modal-body { padding: 12px 10px 18px; }
 
-  /* Pitch & Player Cards: fits 5-across cleanly on 375px+ screens */
-  .pitch-wrap { padding: 12px 4px 10px; }
-  .pitch-row { gap: 4px; margin-bottom: 10px; }
-  .player-card {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    max-width: 74px;
-    padding-top: 4px;
-  }
-  .shirt-svg { width: 32px; height: 32px; }
-  .cap-badge { width: 15px; height: 15px; font-size: 0.56rem; top: 2px; left: 2px; }
-  .pts-badge { font-size: 0.58rem; padding: 1px 3px; top: 2px; right: 2px; }
-  .p-name { font-size: 0.62rem; padding: 2px 2px; }
-  .p-fix { font-size: 0.58rem; padding: 2px 2px; }
+      .pitch-wrap { padding: 12px 4px 10px; }
+      .pitch-row { gap: 4px; margin-bottom: 10px; }
+      .player-card {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        max-width: 74px;
+        padding-top: 4px;
+      }
+      .shirt-svg { width: 32px; height: 32px; }
+      .cap-badge { width: 15px; height: 15px; font-size: 0.56rem; top: 2px; left: 2px; }
+      .pts-badge { font-size: 0.58rem; padding: 1px 3px; top: 2px; right: 2px; }
+      .p-name { font-size: 0.62rem; padding: 2px 2px; }
+      .p-fix { font-size: 0.58rem; padding: 2px 2px; }
 
-  /* Bench Strip */
-  .bench-strip { gap: 5px; padding: 8px 5px; }
-  .bench-label { font-size: 0.62rem; }
-  .chip-strip { gap: 6px; }
-  .chip-box { padding: 6px 4px; font-size: 0.68rem; }
-}
+      .bench-strip { gap: 5px; padding: 8px 5px; }
+      .bench-label { font-size: 0.62rem; }
+      .chip-strip { gap: 6px; }
+      .chip-box { padding: 6px 4px; font-size: 0.68rem; }
+    }
   </style>
 </head>
 <body>
@@ -461,11 +470,16 @@
           <div class="card">
             <div class="card-head">
               <span>Week-to-Week Progression</span>
-              <select id="chart-mode" class="select-pill">
-                <option value="leagueRank">Mini-League Rank (#1 Top)</option>
-                <option value="total">Cumulative Total Points</option>
-                <option value="netPts">Weekly Net Points</option>
-              </select>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <button class="btn-pill" onclick="toggleAllChartTeams(false)">Deselect All</button>
+                <button class="btn-pill" onclick="toggleAllChartTeams(true)">Select All</button>
+                <button class="btn-pill" onclick="selectTop5ChartTeams()">Top 5 Only</button>
+                <select id="chart-mode" class="select-pill">
+                  <option value="leagueRank">Mini-League Rank (#1 Top)</option>
+                  <option value="total">Cumulative Total Points</option>
+                  <option value="netPts">Weekly Net Points</option>
+                </select>
+              </div>
             </div>
             <div class="chart-box"><canvas id="movement-chart"></canvas></div>
           </div>
@@ -559,7 +573,6 @@
   let movementChart = null, compareChart = null;
   const COLORS = ["#ff1e6e","#00b8f4","#00d68f","#f59e0b","#8b5cf6","#ec4899","#14b8a6","#f97316","#6366f1","#eab308"];
 
-  // Team shirt tint helper (for clean FPL-style kit silhouettes)
   function shirtColor(team) {
     const map = {
       ARS:"#db0007", AVL:"#670e36", BOU:"#da291c", BRE:"#e30613", BHA:"#0057b8",
@@ -753,11 +766,18 @@
     document.getElementById("team-modal").classList.add("open");
   }
 
+  // ===== DYNAMIC WHATSAPP-READY BANTERS (NO DOUBLE QUOTES) =====
   function renderBanters() {
     const ms = leagueData.managers;
+    if (!ms.length) return;
+
     const totalMs = ms.length;
     const gw = leagueData.gameweek;
     const nextGw = leagueData.nextGameweek || gw + 1;
+    const leagueUpper = leagueData.leagueName.toUpperCase();
+    const divider = "━━━━━━━━━━━━━━";
+
+    const pickLine = (arr, offset = 0) => arr[(gw + offset) % arr.length];
 
     const motw = [...ms].sort((a, b) => b.netGwPoints - a.netGwPoints)[0];
     const spoon = [...ms].sort((a, b) => a.netGwPoints - b.netGwPoints)[0];
@@ -782,29 +802,94 @@
 
     const top10 = [...ms].sort((a, b) => a.rank - b.rank).slice(0, 10);
     const leaderPts = top10[0]?.totalPoints || 0;
-    const chipNote = motw.activeChip ? ` Activated the ${motw.activeChip.toUpperCase()} chip,` : "";
-    const rankNote = motw.gwRank ? ` (top ${motw.gwRank.toLocaleString()} in the world for the week!)` : "";
+    const avgGw = Math.round(ms.reduce((s, m) => s + m.netGwPoints, 0) / totalMs);
 
-    let post = `Take a bow, @${motw.managerName} (${motw.teamName})!${chipNote} kept the armband locked on ${motw.captain?.name || 'their captain'}, and detonated a monstrous ${motw.netGwPoints} POINTS${rankNote}!\n\n`;
-    post += `"🏆 ${leagueData.leagueName.toUpperCase()} - GAMEWEEK ${gw} WRAP-UP 🏆\n\n`;
-    post += `🥇 MANAGER OF THE WEEK: ${motw.managerName} - ${motw.netGwPoints} pts (Climbed ${motw.lastRank - motw.rank} spots to #${motw.rank})\n`;
-    post += `🪵 WOODEN SPOON: ${spoon.managerName} - ${spoon.netGwPoints} pts (Down ${Math.abs(spoon.lastRank - spoon.rank)} spots to #${spoon.rank})\n\n`;
-    post += `📈 MOVERS & SHAKERS:\n• 🚀 Biggest Rise: ${riser.managerName} (+${riser.lastRank - riser.rank} spots to #${riser.rank})\n• 📉 Biggest Fall: ${faller.managerName} (${faller.lastRank - faller.rank} spots to #${faller.rank})\n\n`;
-    post += `🔥 THE HIGHLIGHTS:\n• 🎯 Best Captain: ${bestCap.captain?.name} (${bestCap.captain?.points} pts) picked by ${bestCap.managerName}\n• 🤡 Worst Captain: ${worstCap.captain?.name} (${worstCap.captain?.points} pts) picked by ${worstCap.managerName}\n• 🪑 Bench Regret: ${bench.managerName} left ${bench.benchPoints} pts stranded on the bench!\n`;
-    if (bestTr) post += `• 🧠 Masterclass Transfer: ${bestTr.manager} (In: ${bestTr.inName} [${bestTr.inPts} pts] | Out: ${bestTr.outName} [${bestTr.outPts} pts] -> Net: +${bestTr.net} pts)\n`;
-    if (worstTr) post += `• 💀 Disaster Transfer: ${worstTr.manager} (In: ${worstTr.inName} [${worstTr.inPts} pts] | Out: ${worstTr.outName} [${worstTr.outPts} pts] -> Net: ${worstTr.net} pts)\n`;
-    post += hitter ? `• 💸 Hit Watch: ${hitter.managerName} took a -${hitter.transferCost} hit for ${hitter.netGwPoints} net return.\n\n` : `• 💸 Hit Watch: No hits taken this week!\n\n`;
-    post += `📊 LEAGUE TEMPLATE / DIFFERENTIALS:\n`;
-    if (mostOwned) post += `• Most Owned Player: ${mostOwned.name} (${Math.round((mostOwned.owners.length / totalMs) * 100)}% owned)\n`;
-    if (diffHero) post += `• Differential Hero: ${diffHero.owners[0]}'s ${diffHero.name} (${diffHero.pts} pts, 1 owner)\n\n`;
-    post += `⚔️ RACE FOR THE TITLE (TOP 10):\n`;
-    top10.forEach((t, i) => { post += `${t.rank}. ${t.teamName} (${t.managerName}) - ${t.totalPoints} pts ${i === 0 ? "[Leader]" : `(-${leaderPts - t.totalPoints} pts)`}\n`; });
-    post += `"`;
+    const milestones = [2000, 1500, 1000, 500];
+    const milestoneHits = [];
+    ms.forEach(m => {
+      const prevTotal = m.totalPoints - m.netGwPoints;
+      const crossed = milestones.find(val => m.totalPoints >= val && prevTotal < val);
+      if (crossed) milestoneHits.push({ m, val: crossed });
+    });
+
+    const chipLabelMap = { bboost: "Bench Boost", freehit: "Free Hit", "3xc": "Triple Captain", wildcard: "Wildcard" };
+    const chipNote = motw.activeChip
+      ? ` Played the *${chipLabelMap[motw.activeChip] || motw.activeChip.toUpperCase()}* chip,`
+      : "";
+    const rankNote = motw.gwRank ? ` (top *${motw.gwRank.toLocaleString()}* in the world!)` : "";
+    const motwDiff = motw.lastRank - motw.rank;
+    const motwMoveTxt = motwDiff > 0
+      ? `rocket *+${motwDiff} spots* into *#${motw.rank}*`
+      : motwDiff < 0
+      ? `stay at *#${motw.rank}*`
+      : `hold firm at *#${motw.rank}*`;
+
+    const intros = [
+      `Take a bow, *${motw.managerName}* (${motw.teamName})!${chipNote} kept the armband on *${motw.captain?.name || "their captain"}*, and smashed *${motw.netGwPoints} POINTS*${rankNote} to ${motwMoveTxt}! 🔥`,
+      `Absolute clinic from *${motw.managerName}* (${motw.teamName}) in GW${gw}!${chipNote} With *${motw.captain?.name || "their captain"}* leading the charge, they dropped *${motw.netGwPoints} pts*${rankNote} to ${motwMoveTxt}! 🧠`,
+      `Stop everything and salute *${motw.managerName}* (${motw.teamName})!${chipNote} A massive *${motw.netGwPoints} pts* haul${rankNote} — ${motw.netGwPoints - avgGw} above the league average of ${avgGw}! 🚀`
+    ];
+
+    const spoonRoasts = [
+      "Delete the app or try again next week? 😬",
+      "Somebody check on their Wi-Fi, surely they forgot the deadline.",
+      `Rough week at the office — bounce back in GW${nextGw}!`
+    ];
+
+    let post = `🏆 *${leagueUpper}* 🏆\n`;
+    post += `*GAMEWEEK ${gw} WRAP-UP*\n`;
+    post += `${divider}\n\n`;
+    post += `${pickLine(intros)}\n\n`;
+
+    if (milestoneHits.length > 0) {
+      const mh = milestoneHits[0];
+      post += `🎉 *MILESTONE ALERT:* *${mh.m.managerName}* (${mh.m.teamName}) just smashed past *${mh.val.toLocaleString()} points* (*${mh.m.totalPoints.toLocaleString()} total*)!\n\n`;
+    }
+
+    post += `🥇 *MANAGER OF THE WEEK*\n`;
+    post += `${motw.managerName} — *${motw.netGwPoints} pts* (#${motw.rank})\n\n`;
+    post += `🪵 *WOODEN SPOON*\n`;
+    post += `${spoon.managerName} — *${spoon.netGwPoints} pts* (#${spoon.rank})\n_${pickLine(spoonRoasts, 1)}_\n\n`;
+
+    post += `📈 *MOVERS & SHAKERS*\n`;
+    post += `🚀 Biggest Rise: *${riser.managerName}* (${riser.lastRank - riser.rank >= 0 ? "+" : ""}${riser.lastRank - riser.rank} to #${riser.rank})\n`;
+    post += `📉 Biggest Fall: *${faller.managerName}* (${faller.lastRank - faller.rank} to #${faller.rank})\n\n`;
+
+    post += `🔥 *THE HIGHLIGHTS*\n`;
+    post += `🎯 Best Captain: *${bestCap.captain?.name}* (${bestCap.captain?.points} pts) — ${bestCap.managerName}\n`;
+    post += `🤡 Worst Captain: *${worstCap.captain?.name}* (${worstCap.captain?.points} pts) — ${worstCap.managerName}\n`;
+    post += `🪑 Bench Regret: *${bench.managerName}* left *${bench.benchPoints} pts* on the bench\n`;
+    if (bestTr) post += `🧠 Best Transfer: *${bestTr.manager}* (In: ${bestTr.inName} [${bestTr.inPts}] | Out: ${bestTr.outName} [${bestTr.outPts}] → *+${bestTr.net}*)\n`;
+    if (worstTr) post += `💀 Worst Transfer: *${worstTr.manager}* (In: ${worstTr.inName} [${worstTr.inPts}] | Out: ${worstTr.outName} [${worstTr.outPts}] → *${worstTr.net}*)\n`;
+    post += hitter
+      ? `💸 Hit Watch: *${hitter.managerName}* took a *-${hitter.transferCost}* hit for ${hitter.netGwPoints} net\n\n`
+      : `💸 Hit Watch: Zero transfer hits taken this week!\n\n`;
+
+    post += `📊 *TEMPLATE & DIFFERENTIALS*\n`;
+    post += `• League Avg: *${avgGw} pts*\n`;
+    if (mostOwned) post += `• Most Owned: *${mostOwned.name}* (${Math.round((mostOwned.owners.length / totalMs) * 100)}%)\n`;
+    if (diffHero) post += `• Diff Hero: *${diffHero.owners[0]}'s ${diffHero.name}* (${diffHero.pts} pts, 1 owner)\n`;
+    post += `\n${divider}\n`;
+    post += `⚔️ *RACE FOR THE TITLE (TOP 10)*\n`;
+    top10.forEach((t, i) => {
+      const gap = i === 0 ? "👑 Leader" : `-${leaderPts - t.totalPoints}`;
+      post += `${t.rank}. *${t.teamName}* (${t.managerName}) — *${t.totalPoints}* [${gap}]\n`;
+    });
     document.getElementById("post-banter-text").value = post;
 
     // Pre-GW Projections
+    const preOpeners = [
+      "New week, fresh hope, and brand new ways to ruin your rank.",
+      "Time to overthink your captaincy and immediately regret it.",
+      "Fixtures are set — let's see who's cruising and who's sweating."
+    ];
+
+    let pre = `🔮 *${leagueUpper}* 🔮\n`;
+    pre += `*GAMEWEEK ${nextGw} PROJECTIONS*\n`;
+    pre += `${divider}\n`;
+    pre += `_${pickLine(preOpeners, 2)}_\n\n`;
+
     const hasProj = ms.some(m => m.proj);
-    let pre = `"🔮 ${leagueData.leagueName.toUpperCase()} - GAMEWEEK ${nextGw} PROJECTIONS 🔮\n\n`;
     if (hasProj) {
       const easy = [...ms].sort((a, b) => a.proj.avgFdr - b.proj.avgFdr)[0];
       const tough = [...ms].sort((a, b) => b.proj.avgFdr - a.proj.avgFdr)[0];
@@ -815,12 +900,33 @@
       const herdCap = Object.entries(capCounts).sort((a, b) => b[1] - a[1])[0];
       const mav = ms.find(m => capCounts[m.captain?.name] === 1);
 
-      pre += `🟢 PRIMED TO FEAST (Easiest Fixtures):\n• 👑 ${easy.managerName} (${easy.teamName})\n  ↳ Avg Difficulty: ${easy.proj.avgFdr} FDR | Starting ${easy.proj.easyCount} players against struggling sides.\n\n`;
-      pre += `🔴 THE FLOP WATCH (Disaster Waiting to Happen):\n• 🚨 ${tough.managerName} (${tough.teamName})\n  ↳ Avg Difficulty: ${tough.proj.avgFdr} FDR | Facing ${tough.proj.toughCount} brutal top-tier clashes.\n\n`;
-      pre += `🎪 THE BANTER SECTION:\n• 🏥 Hospital Ward: ${hosp.proj.flaggedCount > 0 ? `${hosp.managerName} has ${hosp.proj.flaggedCount} flagged starter(s).` : "Clean bill of health!"}\n• 🎰 Roulette Addict: ${rou.managerName} is starting ${rou.proj.rotationCount} rotation-risk stars.\n\n`;
-      pre += `🎯 ARMBAND BATTLEGROUND:\n• 🐑 The Herd: ${herdCap[0]} (${herdCap[1]} managers)\n• 🤠 Lone Maverick: ${mav ? `${mav.managerName} backed ${mav.captain.name} vs ${mav.captain.opp}.` : "Pure template conformity."}\n\n`;
+      pre += `🟢 *PRIMED TO FEAST* (Easiest Fixtures)\n`;
+      pre += `👑 *${easy.managerName}* (${easy.teamName})\n`;
+      pre += `↳ Avg FDR: *${easy.proj.avgFdr}* | *${easy.proj.easyCount}* green-fixture starters\n\n`;
+
+      pre += `🔴 *FLOP WATCH* (Toughest Fixtures)\n`;
+      pre += `🚨 *${tough.managerName}* (${tough.teamName})\n`;
+      pre += `↳ Avg FDR: *${tough.proj.avgFdr}* | *${tough.proj.toughCount}* brutal clashes ahead\n\n`;
+
+      pre += `🎪 *BANTER SECTION*\n`;
+      pre += hosp.proj.flaggedCount > 0
+        ? `🏥 Hospital Ward: *${hosp.managerName}* has *${hosp.proj.flaggedCount}* flagged starter(s)\n`
+        : `🏥 Hospital Ward: Everyone looks fit... for now\n`;
+      pre += `🎰 Roulette Addict: *${rou.managerName}* starting *${rou.proj.rotationCount}* rotation-risk stars\n\n`;
+
+      pre += `🎯 *ARMBAND BATTLEGROUND*\n`;
+      pre += `🐑 The Herd: *${herdCap[0]}* (${herdCap[1]} managers)\n`;
+      pre += mav
+        ? `🤠 Lone Maverick: *${mav.managerName}* backed *${mav.captain.name}* vs ${mav.captain.opp}\n\n`
+        : `🤠 Lone Maverick: Pure template conformity this week\n\n`;
+
+      pre += `💣 *DIFFERENTIAL LANDMINE*\n`;
+      pre += diffHero
+        ? `⚡ *${diffHero.owners[0]}* holds the sole ticket on *${diffHero.name}*\n\n`
+        : `Everyone is hugging the template tightly this week\n\n`;
     }
-    pre += `⏳ DEADLINE WARNING: Confirm lineups early!"`;
+    pre += `${divider}\n`;
+    pre += `⏳ *DEADLINE REMINDER:* Lock in your XI before kickoff — don't get caught sleeping!`;
     document.getElementById("pre-banter-text").value = pre;
   }
 
@@ -833,19 +939,54 @@
     setTimeout(() => btn.textContent = old, 1500);
   }
 
+  // ===== CHART TEAM TOGGLES =====
+  function toggleAllChartTeams(show) {
+    if (!movementChart) return;
+    movementChart.data.datasets.forEach((_, idx) => {
+      movementChart.setDatasetVisibility(idx, show);
+    });
+    movementChart.update();
+  }
+
+  function selectTop5ChartTeams() {
+    if (!movementChart || !leagueData) return;
+    const top5Names = [...leagueData.managers]
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, 5)
+      .map(m => m.managerName);
+
+    movementChart.data.datasets.forEach((ds, idx) => {
+      movementChart.setDatasetVisibility(idx, top5Names.includes(ds.label));
+    });
+    movementChart.update();
+  }
+
   document.getElementById("chart-mode").addEventListener("change", renderMovementChart);
   function renderMovementChart() {
     const mode = document.getElementById("chart-mode").value;
     const gws = leagueData.availableGws || [];
     const datasets = leagueData.managers.map((m, idx) => ({
       label: m.managerName,
-      data: gws.map(gw => { const r = (m.history || []).find(h => h.gw === gw); return r ? r[mode] : null; }),
-      borderColor: COLORS[idx % COLORS.length], backgroundColor: COLORS[idx % COLORS.length], tension: 0.3, borderWidth: 2, pointRadius: 2
+      data: gws.map(gw => {
+        const r = (m.history || []).find(h => h.gw === gw);
+        return r ? r[mode] : null;
+      }),
+      borderColor: COLORS[idx % COLORS.length],
+      backgroundColor: COLORS[idx % COLORS.length],
+      tension: 0.3,
+      borderWidth: 2,
+      pointRadius: 2
     }));
     if (movementChart) movementChart.destroy();
     movementChart = new Chart(document.getElementById("movement-chart"), {
-      type: "line", data: { labels: gws.map(g => `GW${g}`), datasets },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { reverse: mode === "leagueRank" } } }
+      type: "line",
+      data: { labels: gws.map(g => `GW${g}`), datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: { y: { reverse: mode === "leagueRank" } }
+      }
     });
   }
 
