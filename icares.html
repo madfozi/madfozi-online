@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Serenia Aqila — iCARES Resident Access Control Prototype</title>
+  <style>
+    /* =====================================================================
+       DESIGN SYSTEM: Tactile Soft-3D Claymorphic / Neumorphic Bento UI
+       Philosophy: "Color Only Where It Matters" (90% calm monochrome clay)
+       ===================================================================== */
+    :root {
+      --bg-outer: #DCD7CE;
+      --canvas: #EDEAE4;
+      --surface: #F6F4F0;
+      --surface-alt: #E5E1D9;
+      --obsidian: #1E1F24;
+      --obsidian-soft: #2A2C34;
+      --text-main: #1E1F24;
+      --text-muted: #6C6E75;
+      --text-subtle: #9A9CA3;
+      --line: rgba(30, 31, 36, 0.08);
+
+      /* Dual Clay Shadows */
+      --shadow-raised: 8px 8px 18px rgba(176, 170, 159, 0.55), -6px -6px 16px rgba(255, 255, 255, 0.85);
+      --shadow-sm: 4px 4px 10px rgba(176, 170, 159, 0.45), -3px -3px 8px rgba(255, 255, 255, 0.8);
+      --shadow-inset: inset 3px 3px 7px rgba(176, 170, 159, 0.45), inset -3px -3px 7px rgba(255, 255, 255, 0.78);
+
+      /* 3 Semantic Signal Colors ONLY */
+      --coral: #D94F4F;
+      --coral-soft: rgba(217, 79, 79, 0.13);
+      --emerald: #2E9E6B;
+      --emerald-soft: rgba(46, 158, 107, 0.13);
+      --amber: #D9822B;
+      --amber-soft: rgba(217, 130, 43, 0.15);
+
+      /* Motion Curves */
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Dusk Slate Dark Mode */
+    .theme-dark {
+      --bg-outer: #0D0E12;
+      --canvas: #141519;
+      --surface: #1E2026;
+      --surface-alt: #272932;
+      --obsidian: #0E0F13;
+      --obsidian-soft: #181A20;
+      --text-main: #F2F0EC;
+      --text-muted: #A1A3AD;
+      --text-subtle: #6E707A;
+      --line: rgba(255, 255, 255, 0.08);
+      --shadow-raised: 8px 8px 18px rgba(0, 0, 0, 0.5), -4px -4px 12px rgba(255, 255, 255, 0.03);
+      --shadow-sm: 4px 4px 10px rgba(0, 0, 0, 0.45), -2px -2px 6px rgba(255, 255, 255, 0.03);
+      --shadow-inset: inset 3px 3px 7px rgba(0, 0, 0, 0.5), inset -2px -2px 6px rgba(255, 255, 255, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select { user-select: text; font-family: inherit; }
+    button { font-family: inherit; color: inherit; background: none; border: none; padding: 0; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      transition: background-color 0.35s var(--spring), color 0.35s var(--spring);
+      overflow-x: hidden;
+    }
+
+    /* Desktop Presentation Layout */
+    .stage {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      padding: 0;
+    }
+
+    .side-badge {
+      display: none;
+      width: 280px;
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: var(--shadow-raised);
+      border: 1px solid var(--line);
+    }
+    .side-badge h2 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .side-badge p {
+      margin: 0 0 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 9px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .prop-preview-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .prop-chip-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: var(--canvas);
+      box-shadow: var(--shadow-sm);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s var(--spring);
+    }
+    .prop-chip-btn:active { transform: scale(0.97); }
+    .prop-chip-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+    }
+
+    @media (min-width: 920px) {
+      .stage { padding: 24px; }
+      .side-badge { display: block; }
+    }
+
+    /* Mobile Phone Frame */
+    .phone {
+      position: relative;
+      width: 100%;
+      max-width: 416px;
+      height: 100vh;
+      background: var(--canvas);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.35s var(--spring);
+    }
+    @media (min-width: 600px) {
+      .stage { padding: 20px; }
+      .phone {
+        height: min(856px, calc(100vh - 40px));
+        border-radius: 44px;
+        border: 9px solid #1C1D22;
+        box-shadow: 0 36px 80px -18px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255,255,255,0.12);
+      }
+    }
+
+    /* Dynamic Island */
+    .island { display: none; }
+    @media (min-width: 600px) {
+      .island {
+        display: block;
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 104px;
+        height: 26px;
+        border-radius: 999px;
+        background: #0B0C0F;
+        z-index: 90;
+        pointer-events: none;
+      }
+    }
+
+    /* Status Bar */
+    .statusbar {
+      height: 44px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    /* Scrollable View Container */
+    .views-wrap {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+    .app-view {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 6px 18px 104px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.985);
+      transition: opacity 0.28s var(--spring), transform 0.34s var(--spring);
+      scrollbar-width: none;
+    }
+    .app-view::-webkit-scrollbar { display: none; }
+    .app-view.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      z-index: 2;
+    }
+
+    /* Reusable Claymorphic Primitives */
+    .clay {
+      background: var(--surface);
+      border-radius: 22px;
+      box-shadow: var(--shadow-raised);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      transition: transform 0.22s var(--spring), background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .theme-dark .clay { border-color: rgba(255, 255, 255, 0.05); }
+    .clay-sm {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: transform 0.18s var(--spring), background-color 0.3s ease;
+    }
+    .theme-dark .clay-sm { border-color: rgba(255, 255, 255, 0.05); }
+    .clay-well {
+      background: var(--surface-alt);
+      border-radius: 18px;
+      box-shadow: var(--shadow-inset);
+    }
+    .obsidian {
+      background: linear-gradient(145deg, var(--obsidian-soft), var(--obsidian));
+      color: #F4F2EE;
+      border-radius: 22px;
+      box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.35);
+    }
+    .tap:active { transform: scale(0.96); }
+
+    /* Top Header Row */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .brand-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .greet-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-top: 1px;
+    }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 0 2px var(--surface);
+    }
+
+    /* =====================================================================
+       SIGNATURE MULTI-PROPERTY HEADER BANNER
+       ===================================================================== */
+    .property-banner {
+      position: relative;
+      border-radius: 26px;
+      padding: 18px 18px 16px;
+      color: #FFFFFF;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 18px 34px -14px rgba(0, 0, 0, 0.38);
+      transition: background 0.45s var(--spring), transform 0.25s var(--spring);
+      margin-bottom: 14px;
+    }
+    .property-banner:active { transform: scale(0.98); }
+    .property-banner-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .prop-banner-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .prop-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.26);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .prop-switch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+    }
+    .prop-banner-body {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .prop-name {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+    .prop-sub {
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.85;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .prop-addr {
+      font-size: 11px;
+      opacity: 0.9;
+      margin-top: 6px;
+      line-height: 1.35;
+      max-width: 245px;
+    }
+    .prop-bal-box {
+      text-align: right;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 7px 11px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      flex-shrink: 0;
+    }
+    .prop-bal-lbl { font-size: 9px; opacity: 0.82; text-transform: uppercase; letter-spacing: 0.06em; }
+    .prop-bal-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
+
+    /* Bento Grid */
+    .bento-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .bento-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tile-action {
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tile-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--canvas);
+      box-shadow: var(--shadow-inset);
+    }
+
+    /* Section Header */
+    .sec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 16px 2px 10px;
+    }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .sec-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      cursor: pointer;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .b-coral { background: var(--coral-soft); color: var(--coral); }
+    .b-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-neutral { background: var(--surface-alt); color: var(--text-muted); }
+
+    /* Panic Alarm Hold-to-Confirm Ring */
+    .panic-card {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+    .hold-wrap {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hold-svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .hold-prog {
+      transition: stroke-dashoffset 0.05s linear;
+    }
+    .sos-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: var(--coral);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 18px -4px rgba(217, 79, 79, 0.55);
+      transition: transform 0.15s ease;
+    }
+    @keyframes shakeHold {
+      0%, 100% { transform: scale(0.94); }
+      25% { transform: scale(0.94) translateX(-2px); }
+      75% { transform: scale(0.94) translateX(2px); }
+    }
+    .holding { animation: shakeHold 0.14s infinite; }
+
+    @keyframes sosPulse {
+      0% { box-shadow: 0 0 0 0 rgba(217, 79, 79, 0.5); }
+      100% { box-shadow: 0 0 0 22px rgba(217, 79, 79, 0); }
+    }
+    .sos-active-ring { animation: sosPulse 1.3s ease-out infinite; }
+
+    /* List Cards */
+    .list-stack { display: flex; flex-direction: column; gap: 10px; }
+    .visitor-row {
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+    }
+    .snap-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: var(--obsidian);
+      color: #F4F2EE;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .snap-tag {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      font-size: 7px;
+      font-weight: 800;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 2px 0;
+      letter-spacing: 0.05em;
+    }
+
+    /* Segmented Pill Glide */
+    .seg-bar {
+      position: relative;
+      display: flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      box-shadow: var(--shadow-inset);
+      margin-bottom: 14px;
+    }
+    .seg-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 999px;
+      background: var(--obsidian);
+      transition: transform 0.34s var(--bounce), width 0.3s var(--spring);
+      z-index: 0;
+    }
+    .seg-tab {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      padding: 8px 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .seg-tab.active { color: #FFFFFF; }
+
+    /* Search Expand */
+    .search-box {
+      display: flex;
+      align-items: center;
+      height: 36px;
+      width: 36px;
+      padding: 0 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: width 0.34s var(--spring);
+    }
+    .search-box.open { width: 170px; cursor: text; }
+    .search-box input {
+      width: 0;
+      opacity: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 12px;
+      margin-left: 7px;
+      transition: width 0.3s var(--spring), opacity 0.2s ease;
+    }
+    .search-box.open input { width: 100%; opacity: 1; }
+
+    /* Toggle Squash */
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      box-shadow: var(--shadow-inset);
+      padding: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.25s ease;
+    }
+    .toggle.on { background: var(--emerald); }
+    .toggle-knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      transition: transform 0.3s var(--bounce), width 0.16s ease;
+    }
+    .toggle.on .toggle-knob { transform: translateX(20px); }
+    .toggle:active .toggle-knob { width: 27px; }
+    .toggle.on:active .toggle-knob { transform: translateX(15px); }
+
+    /* Button to Progress */
+    .btn-prog {
+      width: 100%;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--obsidian);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -6px rgba(0,0,0,0.3);
+      transition: width 0.32s var(--spring), background-color 0.25s ease, transform 0.18s ease;
+    }
+    .btn-prog:active { transform: scale(0.97); }
+    .btn-prog.amber { background: var(--amber); }
+    .btn-prog.emerald { background: var(--emerald); }
+    .btn-prog.coral { background: var(--coral); }
+    .btn-prog.loading { width: 48px !important; }
+    .btn-prog.success { width: 48px !important; background: var(--emerald) !important; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+    }
+
+    /* Liquid Heart */
+    .heart-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-subtle);
+      cursor: pointer;
+      transition: transform 0.24s var(--bounce), color 0.2s ease, background-color 0.2s ease;
+    }
+    .heart-btn.liked { color: var(--coral); background: var(--coral-soft); transform: scale(1.12); }
+
+    /* Gate Barrier SVG */
+    .gate-arm {
+      transform-origin: 48px 94px;
+      transition: transform 0.65s var(--bounce);
+    }
+    .gate-unlocked .gate-arm { transform: rotate(-72deg); }
+    .gate-car { transition: transform 0.85s var(--spring) 0.2s; }
+    .gate-unlocked .gate-car { transform: translateX(132px); }
+
+    @keyframes scanY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(108px); }
+    }
+    .scan-line { animation: scanY 2.2s ease-in-out infinite; }
+
+    /* Floating Bottom Dock */
+    .dock-wrap {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(364px, calc(100% - 28px));
+      z-index: 45;
+    }
+    .dock {
+      position: relative;
+      display: flex;
+      padding: 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: 0 18px 38px -10px rgba(0, 0, 0, 0.26), var(--shadow-sm);
+      border: 1px solid var(--line);
+    }
+    .dock-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc(20% - 2.4px);
+      border-radius: 999px;
+      background: var(--obsidian);
+      transition: transform 0.34s var(--bounce);
+      z-index: 0;
+    }
+    .dock-btn {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      height: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .dock-btn.active { color: #FFFFFF; }
+
+    /* Modals */
+    .modal-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 13, 18, 0.56);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 80;
+    }
+    .modal-bg.center { align-items: center; }
+    .modal-bg.open { opacity: 1; pointer-events: auto; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 376px;
+      background: var(--surface);
+      color: var(--text-main);
+      border-radius: 28px;
+      padding: 20px;
+      box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--line);
+      transform: translateY(28px) scale(0.96);
+      transition: transform 0.32s var(--bounce);
+      max-height: 85%;
+      overflow-y: auto;
+    }
+    .modal-bg.open .modal-sheet { transform: translateY(0) scale(1); }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translate(-50%, -18px) scale(0.92);
+      background: var(--obsidian);
+      color: #FFFFFF;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.4);
+      transition: transform 0.3s var(--bounce), opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
+
+    /* Utility */
+    .row { display: flex; align-items: center; justify-content: space-between; }
+    .muted { color: var(--text-muted); }
+    .fw8 { font-weight: 800; }
+    .fw7 { font-weight: 700; }
+    .fs11 { font-size: 11px; }
+    .fs12 { font-size: 12px; }
+    .fs13 { font-size: 13px; }
+    .fs14 { font-size: 14px; }
+    .mb8 { margin-bottom: 8px; }
+    .mb12 { margin-bottom: 12px; }
+    .mt8 { margin-top: 8px; }
+    .mt12 { margin-top: 12px; }
+    .hidden { display: none !important; }
+    .field {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface-alt);
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <!-- Desktop Info Badge -->
+    <aside class="side-badge">
+      <h2>Color Only Where It Matters</h2>
+      <p>Tactile claymorphic proposal for Serenia Aqila (iCARES). 90% calm matte surfaces with 3 strict semantic signal colors.</p>
+      <div class="legend-row"><span class="dot" style="background:var(--coral);"></span> Signal Coral — SOS, Unpaid, Flag</div>
+      <div class="legend-row"><span class="dot" style="background:var(--emerald);"></span> Signal Emerald — Approved, Safe, Paid</div>
+      <div class="legend-row"><span class="dot" style="background:var(--amber);"></span> Signal Amber — Draft, VVC, Primary CTA</div>
+
+      <div class="prop-preview-chips">
+        <div class="fs11 fw7 muted" style="text-transform:uppercase;letter-spacing:0.06em;">Switch Property Banner</div>
+        <button class="prop-chip-btn" data-prop="0">
+          <span>Serenia Aqila (12A)</span>
+          <span class="prop-chip-swatch" style="background:linear-gradient(135deg,#B87A14,#8C5808);"></span>
+        </button>
+        <button class="prop-chip-btn" data-prop="1">
+          <span>Residensi PV9 (18-06)</span>
+          <span class="prop-chip-swatch" style="background:linear-gradient(135deg,#1D4E56,#0F2C33);"></span>
+        </button>
+        <button class="prop-chip-btn" data-prop="2">
+          <span>Platinum Hill PV8</span>
+          <span class="prop-chip-swatch" style="background:linear-gradient(135deg,#6E3B3B,#422121);"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Phone Frame -->
+    <main class="phone" id="phone">
+      <div class="island"></div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast">
+        <span id="toastDot" class="toast-dot"></span>
+        <span id="toastMsg">Ready</span>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="statusbar">
+        <span>12:08</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:10.5px;opacity:0.75;">4G</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h2v-4H2v4zm4 0h2v-7H6v7zm4 0h2v-10h-2v10zm4 0h2v-13h-2v13zm4 0h2V4h-2v16z"/></svg>
+          <div style="width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;padding:1.5px;display:flex;align-items:center;"><div style="width:78%;height:100%;background:currentColor;border-radius:1px;"></div></div>
+        </div>
+      </div>
+
+      <!-- ================= VIEWS ================= -->
+      <div class="views-wrap">
+
+        <!-- VIEW 0: HOME DASHBOARD -->
+        <section id="view-home" class="app-view active">
+          <div class="top-bar">
+            <div>
+              <div class="brand-title">iCARES Resident</div>
+              <div class="greet-title">Muhamad Fauzi</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btnTheme" class="clay-sm icon-btn tap" aria-label="Toggle theme" title="Toggle Day / Dusk">
+                <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </button>
+              <button id="btnMyQR" class="clay-sm icon-btn tap" aria-label="My QR Code" title="My VVC QR">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7"/></svg>
+              </button>
+              <button id="btnNotif" class="clay-sm icon-btn tap" aria-label="Notifications" title="Notifications">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span class="notif-dot"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Signature Unique Resident Property Header Banner -->
+          <div id="propertyBanner" class="property-banner" role="button" tabindex="0" aria-label="Switch property">
+            <div id="propertyBannerBg" class="property-banner-svg"></div>
+            <div class="prop-banner-top">
+              <span id="propBadge" class="prop-pill">1/3 • Landed</span>
+              <span class="prop-switch-pill">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+                Switch Unit
+              </span>
+            </div>
+            <div class="prop-banner-body">
+              <div>
+                <div id="propSub" class="prop-sub">Resident Portal</div>
+                <div id="propName" class="prop-name">Serenia Aqila</div>
+                <div id="propAddr" class="prop-addr">12A, Jalan Aman Serenia 9B/2, Serenia Aqila, Sepang</div>
+              </div>
+              <div class="prop-bal-box">
+                <div class="prop-bal-lbl">Balance</div>
+                <div id="propBal" class="prop-bal-val">RM 340.00</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panic Alarm Hold-to-Confirm Card -->
+          <div id="homePanicCard" class="clay panic-card tap">
+            <div>
+              <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--coral);">Emergency SOS</div>
+              <div class="fs14 fw8" style="margin-top:2px;">Panic Alarm</div>
+              <div id="homeSosSub" class="fs11 muted" style="margin-top:2px;">Hold ring 1.5s to alert security</div>
+            </div>
+            <div class="hold-wrap">
+              <svg class="hold-svg" width="66" height="66" viewBox="0 0 70 70">
+                <circle cx="35" cy="35" r="30" fill="none" stroke="rgba(217,79,79,0.2)" stroke-width="5"/>
+                <circle id="homeSosRing" class="hold-prog" cx="35" cy="35" r="30" fill="none" stroke="#D94F4F" stroke-width="5" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+              </svg>
+              <button id="homeSosBtn" type="button" class="sos-btn">SOS</button>
+            </div>
+          </div>
+
+          <!-- Quick Action Bento Grid -->
+          <div class="bento-3">
+            <button class="clay tile-action tap" data-go-dock="2">
+              <div class="tile-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m20 3-9.3 9.3M15.5 7.5l3 3"/></svg>
+              </div>
+              <span>Digital Key</span>
+            </button>
+            <button class="clay tile-action tap" data-open-modal="modal-invite">
+              <div class="tile-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+              </div>
+              <span>Invite</span>
+            </button>
+            <button class="clay tile-action tap" data-open-modal="modal-faceid">
+              <div class="tile-icon" style="color:var(--emerald);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 14s1.5 2 3 2 3-2 3-2"/></svg>
+              </div>
+              <span>Face ID</span>
+            </button>
+          </div>
+
+          <!-- Recent Recorded Face & ANPR Gate Captures -->
+          <div class="sec-row">
+            <span class="sec-title">Recent Gate Captures</span>
+            <button class="sec-link" data-go-dock="1">View All →</button>
+          </div>
+          <div id="homeVisitorPreview" class="list-stack"></div>
+
+          <!-- Quick Overview Row -->
+          <div class="sec-row">
+            <span class="sec-title">Quick Overview</span>
+          </div>
+          <div class="bento-2">
+            <button class="clay tap" style="padding:14px;text-align:left;cursor:pointer;" data-go-dock="3">
+              <div class="fs11 muted fw7">Unpaid Bills</div>
+              <div id="homeBillStat" class="fs14 fw8 mt8" style="color:var(--coral);">RM 340.00</div>
+              <div class="fs11 muted" style="margin-top:3px;">Tap to pay →</div>
+            </button>
+            <button class="clay tap" style="padding:14px;text-align:left;cursor:pointer;" data-go-dock="4">
+              <div class="fs11 muted fw7">ANPR Vehicles</div>
+              <div id="homeVehStat" class="fs14 fw8 mt8" style="color:var(--emerald);">2 Approved</div>
+              <div class="fs11 muted" style="margin-top:3px;">QTP1808 • JNH2421</div>
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW 1: VISITORS & EVIDENCE QUICK VIEW -->
+        <section id="view-visitors" class="app-view">
+          <div class="top-bar">
+            <div>
+              <div class="brand-title">Access Logs</div>
+              <div class="greet-title">My Visitors</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div id="visitorSearchBox" class="clay-sm search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="visitorSearchInput" type="text" placeholder="Plate or name..." />
+              </div>
+              <button class="clay-sm icon-btn tap" data-open-modal="modal-invite" title="New Invitation" style="color:var(--amber);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="seg-bar" data-seg="visitor">
+            <div class="seg-pill" style="width:calc(33.33% - 2.66px);transform:translateX(200%);"></div>
+            <button class="seg-tab" data-idx="0">Today</button>
+            <button class="seg-tab" data-idx="1">Upcoming</button>
+            <button class="seg-tab active" data-idx="2">History</button>
+          </div>
+
+          <div id="visitorListContainer" class="list-stack"></div>
+
+          <div class="mt12">
+            <button class="btn-prog amber" data-open-modal="modal-invite">Create Visitor Invitation</button>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DIGITAL KEY / SMART GATES -->
+        <section id="view-gates" class="app-view">
+          <div class="top-bar">
+            <div>
+              <div class="brand-title" id="gatesPropLabel">Serenia Aqila</div>
+              <div class="greet-title">Smart Gates</div>
+            </div>
+            <span class="badge b-emerald">BLE Ready</span>
+          </div>
+
+          <!-- Animated SVG Barrier Card -->
+          <div id="gateBox" class="obsidian mb12" style="padding:18px;">
+            <div class="row mb8">
+              <span id="gateActiveTitle" class="fs12 fw7" style="opacity:0.9;">Resident Entrance Aiora</span>
+              <span id="gateActiveBadge" class="badge b-neutral" style="background:rgba(255,255,255,0.14);color:#fff;">LOCKED</span>
+            </div>
+            <svg width="100%" height="126" viewBox="0 0 320 126" fill="none">
+              <rect x="0" y="98" width="320" height="28" rx="8" fill="#101116"/>
+              <line x1="16" y1="112" x2="304" y2="112" stroke="#3D404B" stroke-width="2" stroke-dasharray="10 10"/>
+              <!-- Pedestal -->
+              <rect x="34" y="64" width="28" height="38" rx="6" fill="#E6E4DF"/>
+              <rect id="gateLed" x="41" y="72" width="14" height="7" rx="2" fill="#D94F4F"/>
+              <!-- Lifting Barrier Arm -->
+              <g class="gate-arm">
+                <rect x="46" y="90" width="144" height="8" rx="4" fill="#F6F4F0"/>
+                <rect x="68" y="90" width="18" height="8" fill="#D94F4F"/>
+                <rect x="108" y="90" width="18" height="8" fill="#D94F4F"/>
+                <rect x="148" y="90" width="18" height="8" fill="#D94F4F"/>
+              </g>
+              <!-- Car Silhouette -->
+              <g class="gate-car" transform="translate(88, 68)">
+                <path d="M4 22 L12 8 Q16 4 24 4 H54 Q62 4 68 12 L78 22 Z" fill="#D9822B"/>
+                <rect x="0" y="18" width="84" height="14" rx="5" fill="#EDEAE4"/>
+                <circle cx="18" cy="32" r="7" fill="#1E1F24" stroke="#B6B3AC" stroke-width="2"/>
+                <circle cx="66" cy="32" r="7" fill="#1E1F24" stroke="#B6B3AC" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+
+          <div id="gatesList" class="bento-2"></div>
+
+          <div class="sec-row">
+            <span class="sec-title">Recent Gate Events</span>
+          </div>
+          <div id="gateLogList" class="list-stack"></div>
+        </section>
+
+        <!-- VIEW 3: BILLING & STATEMENTS -->
+        <section id="view-bills" class="app-view">
+          <div class="top-bar">
+            <div>
+              <div class="brand-title" id="billsPropLabel">Serenia Aqila</div>
+              <div class="greet-title">Bills &amp; SOA</div>
+            </div>
+            <button class="clay-sm fs11 fw7 tap" style="padding:7px 12px;cursor:pointer;" id="btnDownloadSOA">PDF</button>
+          </div>
+
+          <div class="obsidian mb12" style="padding:22px;text-align:center;">
+            <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;opacity:0.7;">Statement Balance</div>
+            <div id="statementTotal" style="font-size:32px;font-weight:800;margin:6px 0;">RM 340.00</div>
+            <div class="fs11" style="opacity:0.7;">Updated 29/12/2026 • 12:08 PM</div>
+          </div>
+
+          <div id="invoiceList" class="list-stack mb12"></div>
+
+          <div style="display:flex;justify-content:center;">
+            <button id="payNowBtn" class="btn-prog amber">Pay Selected Invoices</button>
+          </div>
+        </section>
+
+        <!-- VIEW 4: PROFILE, RESIDENTS & VEHICLES -->
+        <section id="view-profile" class="app-view">
+          <div class="top-bar">
+            <div>
+              <div class="brand-title">Unit 12A Owner</div>
+              <div class="greet-title">Profile</div>
+            </div>
+            <button class="clay-sm fs11 fw7 tap" style="padding:7px 12px;cursor:pointer;" id="btnProfileTheme">Day / Dusk</button>
+          </div>
+
+          <div class="clay mb12" style="padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <span class="badge b-amber mb8">High Priority Owner</span>
+              <div class="fs14 fw8">Muhamad Fauzi Ayub</div>
+              <div class="fs11 muted" style="margin-top:2px;">+60127372477 • DOB 1983-02-12</div>
+            </div>
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--obsidian);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;">MF</div>
+          </div>
+
+          <!-- Resident Segmented List -->
+          <div class="sec-row"><span class="sec-title">Family &amp; Residents</span></div>
+          <div class="seg-bar" data-seg="resident">
+            <div class="seg-pill" style="width:calc(50% - 4px);transform:translateX(0%);"></div>
+            <button class="seg-tab active" data-idx="0">Accepted (4)</button>
+            <button class="seg-tab" data-idx="1">Pending (0)</button>
+          </div>
+          <div id="residentList" class="clay mb12" style="overflow:hidden;"></div>
+
+          <!-- Vehicles (ANPR) -->
+          <div class="sec-row"><span class="sec-title">My Vehicles (ANPR)</span></div>
+          <div id="vehicleList" class="list-stack mb12"></div>
+
+          <!-- System Toggles -->
+          <div class="sec-row"><span class="sec-title">System Settings</span></div>
+          <div class="clay" style="padding:6px 16px;">
+            <div class="row" style="padding:11px 0;border-bottom:1px solid var(--line);">
+              <span class="fs13 fw7">Allow walk-in visitor</span>
+              <div class="toggle on" data-label="Walk-in visitor"><div class="toggle-knob"></div></div>
+            </div>
+            <div class="row" style="padding:11px 0;border-bottom:1px solid var(--line);">
+              <span class="fs13 fw7">Push Notifications</span>
+              <div class="toggle on" data-label="Push Notifications"><div class="toggle-knob"></div></div>
+            </div>
+            <div class="row" style="padding:11px 0;">
+              <span class="fs13 fw7">Intercom Service</span>
+              <div class="toggle on" data-label="Intercom Service"><div class="toggle-knob"></div></div>
+            </div>
+          </div>
+          <div class="fs11 muted" style="text-align:center;margin-top:14px;">iCARES v1.24.14 • Multi-Property Proposal</div>
+        </section>
+      </div>
+
+      <!-- ================= FLOATING BOTTOM DOCK ================= -->
+      <nav class="dock-wrap" aria-label="Main navigation">
+        <div class="dock">
+          <div id="dockPill" class="dock-pill" style="transform:translateX(0%);"></div>
+          <button class="dock-btn active" data-dock="0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Home</span>
+          </button>
+          <button class="dock-btn" data-dock="1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            <span>Visitors</span>
+          </button>
+          <button class="dock-btn" data-dock="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m20 3-9.3 9.3"/></svg>
+            <span>Gates</span>
+          </button>
+          <button class="dock-btn" data-dock="3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 3-2 3 2 3-2V4a2 2 0 0 0-2-2z"/></svg>
+            <span>Bills</span>
+          </button>
+          <button class="dock-btn" data-dock="4">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+            <span>Profile</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- ================= MODALS ================= -->
+
+      <!-- 1. Property Switcher Modal -->
+      <div id="modal-properties" class="modal-bg">
+        <div class="modal-sheet">
+          <div class="row mb12">
+            <div>
+              <div class="fs11 fw7 muted" style="text-transform:uppercase;letter-spacing:0.06em;">Owner Portfolio (3)</div>
+              <div class="fs14 fw8">Switch Residential Area</div>
+            </div>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-properties">✕</button>
+          </div>
+          <div id="propertyOptions" class="list-stack"></div>
+        </div>
+      </div>
+
+      <!-- 2. Gate Capture Evidence Modal (Face + ANPR Plate) -->
+      <div id="modal-evidence" class="modal-bg center">
+        <div class="modal-sheet">
+          <div class="row mb12">
+            <div>
+              <div class="fs11 fw7 muted" style="text-transform:uppercase;letter-spacing:0.06em;">Gate Capture Evidence</div>
+              <div id="evName" class="fs14 fw8">Visitor</div>
+            </div>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-evidence">✕</button>
+          </div>
+          <div class="bento-2">
+            <div class="obsidian" style="padding:12px;text-align:center;">
+              <div class="fs11 fw7" style="opacity:0.7;margin-bottom:6px;">FRT FACE</div>
+              <svg width="68" height="68" viewBox="0 0 64 64" fill="none" style="margin:0 auto;display:block;">
+                <circle cx="32" cy="24" r="12" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="1.8"/>
+                <path d="M12 56c0-11 9-18 20-18s20 7 20 18" fill="rgba(255,255,255,0.16)" stroke="#fff" stroke-width="1.8"/>
+                <path d="M12 18V12h6M52 18V12h-6M12 46v6h6M52 46v6h-6" stroke="#2E9E6B" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <div id="evCam" class="fs11" style="opacity:0.75;margin-top:6px;">FRT Gate A</div>
+            </div>
+            <div class="obsidian" style="padding:12px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;">
+              <div class="fs11 fw7" style="opacity:0.7;">ANPR PLATE</div>
+              <div>
+                <svg width="66" height="36" viewBox="0 0 80 42" fill="none" style="margin:0 auto;display:block;">
+                  <path d="M10 28l8-14h44l8 14" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+                  <rect x="6" y="26" width="68" height="10" rx="3" fill="rgba(255,255,255,0.2)" stroke="#fff" stroke-width="1.6"/>
+                  <circle cx="20" cy="36" r="5" fill="#1E1F24" stroke="#fff" stroke-width="2"/>
+                  <circle cx="60" cy="36" r="5" fill="#1E1F24" stroke="#fff" stroke-width="2"/>
+                </svg>
+                <div id="evPlate" style="display:inline-block;background:#fff;color:#1E1F24;font-weight:900;font-size:11px;padding:3px 9px;border-radius:6px;letter-spacing:0.08em;margin-top:4px;">WXY 4821</div>
+              </div>
+              <div id="evGate" class="fs11" style="opacity:0.75;">Aiora ANPR</div>
+            </div>
+          </div>
+          <div class="clay-well" style="padding:12px;font-size:11.5px;margin-bottom:12px;">
+            <div class="row mb8"><span class="muted">Captured Time</span><span id="evTime" class="fw7">-</span></div>
+            <div class="row mb8"><span class="muted">Match Confidence</span><span id="evMatch" class="badge b-emerald">98.4%</span></div>
+            <div class="row"><span class="muted">Status</span><span id="evStatus" class="fw7">-</span></div>
+          </div>
+          <div class="bento-3" style="margin-bottom:0;">
+            <button id="evCallBtn" class="clay-sm fs11 fw7 tap" style="padding:10px;cursor:pointer;">Call</button>
+            <button id="evFlagBtn" class="clay-sm fs11 fw7 tap" style="padding:10px;cursor:pointer;color:var(--coral);">Flag</button>
+            <button id="evReinviteBtn" class="clay-sm fs11 fw7 tap" style="padding:10px;cursor:pointer;color:var(--amber);">Re-invite</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Panic Alarm / Active Emergency Dispatch Modal -->
+      <div id="modal-panic" class="modal-bg center">
+        <div class="modal-sheet" style="text-align:center;">
+          <div class="row mb12">
+            <span class="badge b-coral">EMERGENCY SOS</span>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-panic">✕</button>
+          </div>
+          <div id="panicStepHold">
+            <div class="fs14 fw8">Panic Alarm Dispatch</div>
+            <div class="fs11 muted mt8 mb12">Hold the SOS button for 1.5s to alert security &amp; family receivers.</div>
+            <div style="position:relative;width:136px;height:136px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;">
+              <svg class="hold-svg" width="136" height="136" viewBox="0 0 130 130">
+                <circle cx="65" cy="65" r="58" fill="none" stroke="rgba(217,79,79,0.2)" stroke-width="7"/>
+                <circle id="modalSosRing" class="hold-prog" cx="65" cy="65" r="58" fill="none" stroke="#D94F4F" stroke-width="7" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+              </svg>
+              <button id="modalSosBtn" type="button" style="width:94px;height:94px;border-radius:50%;background:var(--coral);color:#fff;font-weight:900;font-size:15px;letter-spacing:0.06em;cursor:pointer;box-shadow:0 12px 24px -6px rgba(217,79,79,0.6);">
+                SOS
+              </button>
+            </div>
+            <button id="panicInstantBtn" type="button" class="btn-prog coral">Tap to Confirm Immediately</button>
+          </div>
+
+          <div id="panicStepActive" class="hidden" style="text-align:left;">
+            <div style="text-align:center;margin-bottom:14px;">
+              <div class="sos-active-ring" style="width:68px;height:68px;border-radius:50%;background:var(--coral);color:#fff;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">ACTIVE</div>
+              <div class="fs14 fw8" style="color:var(--coral);">Guardhouse Dispatched</div>
+              <div id="panicTimer" class="fs12 fw7 muted mt8">Elapsed: 00:00</div>
+            </div>
+            <div class="clay-well mb12" style="padding:12px;font-size:11.5px;">
+              <div id="panicAddr" class="fw8">12A, Jalan Aman Serenia 9B/2</div>
+              <div class="muted" style="margin:3px 0 8px;">Patrol ETA ~2 mins • Priority Alert</div>
+              <div style="border-top:1px solid var(--line);padding-top:8px;">
+                <div class="row mb8"><span>Nini Nadiah Aziz (Spouse)</span><span class="fw7" style="color:var(--emerald);">Notified</span></div>
+                <div class="row mb8"><span>Izz Iman Muhamad Fauzi</span><span class="fw7" style="color:var(--emerald);">Notified</span></div>
+                <div class="row"><span>Security Guardhouse</span><span class="fw7" style="color:var(--emerald);">Connected</span></div>
+              </div>
+            </div>
+            <button id="panicCancelBtn" type="button" class="btn-prog emerald">Mark Safe &amp; Cancel Alert</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. My QR Code (VVC) Modal -->
+      <div id="modal-qr" class="modal-bg center">
+        <div class="modal-sheet" style="text-align:center;">
+          <div class="row mb12">
+            <span class="fs14 fw8">My QR Code</span>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-qr">✕</button>
+          </div>
+          <div class="badge b-amber" style="width:100%;justify-content:center;padding:8px;font-size:12px;margin-bottom:14px;">Ready for VVC Verification</div>
+          <div style="background:#fff;padding:14px;border-radius:20px;display:inline-block;box-shadow:var(--shadow-inset);">
+            <svg width="168" height="168" viewBox="0 0 120 120" fill="#1E1F24">
+              <rect x="6" y="6" width="32" height="32" rx="4" fill="none" stroke="#1E1F24" stroke-width="5"/><rect x="14" y="14" width="16" height="16" rx="2"/>
+              <rect x="82" y="6" width="32" height="32" rx="4" fill="none" stroke="#1E1F24" stroke-width="5"/><rect x="90" y="14" width="16" height="16" rx="2"/>
+              <rect x="6" y="82" width="32" height="32" rx="4" fill="none" stroke="#1E1F24" stroke-width="5"/><rect x="14" y="90" width="16" height="16" rx="2"/>
+              <rect x="48" y="10" width="8" height="8"/><rect x="62" y="18" width="8" height="8"/>
+              <rect x="48" y="84" width="10" height="10"/><rect x="84" y="52" width="12" height="8"/>
+              <rect x="90" y="86" width="16" height="16"/>
+              <circle cx="60" cy="60" r="16" fill="#FFFFFF"/><text x="60" y="63" text-anchor="middle" font-size="8" font-weight="800" fill="#1E1F24">iCARES</text>
+            </svg>
+          </div>
+          <div id="qrUnitLabel" class="fs11 muted mt12">Muhamad Fauzi Ayub • Serenia Aqila 12A</div>
+        </div>
+      </div>
+
+      <!-- 5. Face ID Scanner Modal -->
+      <div id="modal-faceid" class="modal-bg center">
+        <div class="modal-sheet" style="text-align:center;">
+          <div class="row mb12">
+            <span class="fs14 fw8">Face ID Biometric</span>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-faceid">✕</button>
+          </div>
+          <div class="obsidian" style="width:176px;height:176px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;">
+            <svg width="136" height="136" viewBox="0 0 120 120" fill="none">
+              <path d="M16 34V22a6 6 0 0 1 6-6h12M86 16h12a6 6 0 0 1 6 6v12M104 86v12a6 6 0 0 1-6 6H86M34 104H22a6 6 0 0 1-6-6V86" stroke="#D9822B" stroke-width="3.5" stroke-linecap="round"/>
+              <ellipse cx="60" cy="58" rx="24" ry="30" stroke="#F4F2EE" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.8"/>
+              <path d="M44 50h8M68 50h8M60 52v14M50 74q10 8 20 0" stroke="#F4F2EE" stroke-width="2" stroke-linecap="round"/>
+              <line class="scan-line" x1="20" y1="6" x2="100" y2="6" stroke="#2E9E6B" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="badge b-emerald">Approved Facial Key</span>
+          <div class="fs11 muted mt8">FRT Visitor Entrance • FRT Visitor Exit</div>
+        </div>
+      </div>
+
+      <!-- 6. New Visitor Invitation Modal -->
+      <div id="modal-invite" class="modal-bg">
+        <div class="modal-sheet">
+          <div class="row mb12">
+            <span class="fs14 fw8">New Visitor Invitation</span>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-invite">✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <input id="invName" class="field" type="text" placeholder="Visitor Name (e.g. Ahmad Razak)" />
+            <input id="invPlate" class="field" type="text" placeholder="Car Plate (e.g. WXY 9088)" />
+            <select id="invType" class="field">
+              <option>One-Time Pass</option>
+              <option>Contractor Pass</option>
+              <option>Season Pass</option>
+            </select>
+            <button id="invSubmitBtn" class="btn-prog amber mt8">Send Invitation Pass</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. Notifications Modal -->
+      <div id="modal-notifs" class="modal-bg">
+        <div class="modal-sheet">
+          <div class="row mb12">
+            <span class="fs14 fw8">Notifications</span>
+            <button class="clay-sm icon-btn tap" data-close-modal="modal-notifs">✕</button>
+          </div>
+          <div class="list-stack">
+            <div class="clay-well" style="padding:12px;"><div class="fs12 fw8">● Invoice IV-00202</div><div class="fs11 muted">RM 170.00 due 10/01/2027</div></div>
+            <div class="clay-well" style="padding:12px;"><div class="fs12 fw8">● Visitor Checked Out</div><div class="fs11 muted">+601110778238 • WXY 4821</div></div>
+            <div class="clay-well" style="padding:12px;"><div class="fs12 fw8">● Invitation Accepted</div><div class="fs11 muted">Serenia Aqila 12A • 14/11/2026</div></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =================================================================
+         DATA: Multi-Property Portfolio + Authentic Serenia Aqila Records
+         ================================================================= */
+      const properties = [
+        {
+          id: 'aqila',
+          name: 'Serenia Aqila',
+          sub: 'Resident Portal',
+          addr: '12A, Jalan Aman Serenia 9B/2, Serenia Aqila, Sepang',
+          badge: '1/3 • Landed',
+          gradient: 'linear-gradient(135deg, #B87A14 0%, #9E650B 55%, #7E4E06 100%)',
+          svg: `<svg width="100%" height="100%" viewBox="0 0 380 155" preserveAspectRatio="xMidYMid slice" fill="none">
+            <circle cx="320" cy="30" r="76" fill="rgba(255,235,180,0.12)"/>
+            <path d="M-10 130 Q90 85 190 120 T390 100 V165 H-10 Z" fill="rgba(255,255,255,0.08)"/>
+            <path d="M295 14 Q332 24 334 62 Q334 94 295 104 Q256 94 256 62 Q258 24 295 14 Z" stroke="rgba(255,244,214,0.28)" stroke-width="2.5" fill="rgba(255,244,214,0.06)"/>
+            <path d="M295 28 V96 M295 46 L316 36 M295 62 L320 50 M295 78 L314 68 M295 46 L274 36 M295 62 L270 50" stroke="rgba(255,244,214,0.28)" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+          gates: ['Resident Entrance Aiora', 'Resident Exit Aiora'],
+          vehicles: [
+            { plate: 'QTP1808', model: 'Nissan X-Trail', anpr: true, last: 'Exit Aiora ANPR • 14/11 8:10pm' },
+            { plate: 'JNH2421', model: 'KIA Forte', anpr: true, last: 'Entrance Aiora ANPR • 14/11 7:47pm' }
+          ],
+          invoices: [
+            { id: 'IV-00154', due: '10/12/2026', amount: 170.00, paid: false },
+            { id: 'IV-00202', due: '10/01/2027', amount: 170.00, paid: false }
+          ]
+        },
+        {
+          id: 'pv9',
+          name: 'Residensi PV9',
+          sub: 'Condominium • Setapak',
+          addr: 'Block A, Unit 18-06, Residensi PV9, Setapak, KL',
+          badge: '2/3 • Condo (Tenanted)',
+          gradient: 'linear-gradient(135deg, #1D4E56 0%, #143A42 58%, #0F2C33 100%)',
+          svg: `<svg width="100%" height="100%" viewBox="0 0 380 155" preserveAspectRatio="xMidYMid slice" fill="none">
+            <rect x="262" y="28" width="32" height="120" rx="3" stroke="rgba(200,245,250,0.22)" stroke-width="2" fill="rgba(255,255,255,0.05)"/>
+            <rect x="300" y="14" width="38" height="134" rx="3" stroke="rgba(200,245,250,0.26)" stroke-width="2" fill="rgba(255,255,255,0.07)"/>
+            <rect x="344" y="42" width="26" height="106" rx="3" stroke="rgba(200,245,250,0.18)" stroke-width="2" fill="rgba(255,255,255,0.04)"/>
+            <path d="M-10 132 Q120 108 240 128 T390 118 V165 H-10 Z" fill="rgba(255,255,255,0.07)"/>
+          </svg>`,
+          gates: ['PV9 Main Guardhouse', 'PV9 Tower A Lift Lobby'],
+          vehicles: [
+            { plate: 'WYT 4092', model: 'Perodua Myvi (Tenant)', anpr: true, last: 'Main Guardhouse • Today 8:15am' }
+          ],
+          invoices: [
+            { id: 'PV9-0881', due: '01/12/2026', amount: 280.00, paid: true }
+          ]
+        },
+        {
+          id: 'pv8',
+          name: 'Platinum Hill PV8',
+          sub: 'Condominium • Setapak',
+          addr: 'Block B, Unit 09-12, Platinum Hill PV8, Setapak, KL',
+          badge: '3/3 • Condo',
+          gradient: 'linear-gradient(135deg, #6E3B3B 0%, #562B2B 58%, #422121 100%)',
+          svg: `<svg width="100%" height="100%" viewBox="0 0 380 155" preserveAspectRatio="xMidYMid slice" fill="none">
+            <path d="M270 150 V72 A42 42 0 0 1 354 72 V150" stroke="rgba(255,220,210,0.26)" stroke-width="2.5" fill="rgba(255,255,255,0.05)"/>
+            <path d="M288 150 V78 A24 24 0 0 1 336 78 V150" stroke="rgba(255,220,210,0.2)" stroke-width="2"/>
+            <circle cx="312" cy="48" r="10" fill="rgba(255,220,210,0.16)"/>
+          </svg>`,
+          gates: ['PV8 Basement Barrier', 'PV8 Side Pedestrian Gate'],
+          vehicles: [
+            { plate: 'VDF 7731', model: 'Honda Civic', anpr: true, last: 'Basement Barrier • Yesterday 6:40pm' }
+          ],
+          invoices: [
+            { id: 'PV8-0412', due: '15/12/2026', amount: 215.00, paid: false }
+          ]
+        }
+      ];
+
+      const visitors = [
+        { id: 0, name: '+601110778238', plate: 'WXY 4821', rel: '1 mo ago • 9:41am', time: '29/11/2026 09:41 AM', status: 'Checked Out', match: '98.4%', cam: 'FRT Gate A', mode: 'face', tab: 2, fav: true },
+        { id: 1, name: 'Contractor', plate: 'VBC 9034', rel: '2 mo ago • 6:23pm', time: '28/10/2026 06:23 PM', status: 'Checked Out', match: '96.1%', cam: 'Visitor ANPR', mode: 'car', tab: 2, fav: false },
+        { id: 2, name: 'Walk-In Visitor', plate: 'QKM 1120', rel: '4 mo ago • 5:15pm', time: '14/08/2026 05:15 PM', status: 'Checked Out', match: '94.8%', cam: 'Guardhouse Cam', mode: 'face', tab: 2, fav: false }
+      ];
+
+      const residents = [
+        { name: 'Muhamad Fauzi Ayub', role: 'Owner', phone: '+60127372477', priority: true },
+        { name: 'Nini Nadiah Aziz', role: 'Spouse', phone: '+60139848280', priority: false },
+        { name: 'Izz Iman Muhamad Fauzi', role: 'Child', phone: '+60102477567', priority: false },
+        { name: 'Afif Afham Muhamad Fauzi', role: 'Child', phone: '+60104548280', priority: false }
+      ];
+
+      let activePropIdx = 0;
+      let activeVisitorTab = 2;
+      let gateLogs = ['Resident Entrance Aiora — QTP1808 (8:10pm)'];
+      let panicTimer = null;
+      let panicSec = 0;
+
+      /* Helpers */
+      const $ = (id) => document.getElementById(id);
+      let toastTimer = null;
+      function showToast(msg, color = 'emerald') {
+        const colors = { emerald: 'var(--emerald)', coral: 'var(--coral)', amber: 'var(--amber)' };
+        $('toastDot').style.background = colors[color] || colors.emerald;
+        $('toastMsg').textContent = msg;
+        $('toast').classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2200);
+      }
+
+      function openModal(id) { $(id).classList.add('open'); }
+      function closeModal(id) { $(id).classList.remove('open'); }
+
+      function switchDock(idx) {
+        const views = ['view-home', 'view-visitors', 'view-gates', 'view-bills', 'view-profile'];
+        views.forEach((v, i) => $(v).classList.toggle('active', i === idx));
+        $('dockPill').style.transform = `translateX(${idx * 100}%)`;
+        document.querySelectorAll('.dock-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      }
+
+      function toggleTheme() {
+        const dark = document.body.classList.toggle('theme-dark');
+        showToast(dark ? 'Dusk Slate Mode' : 'Day Clay Mode', 'amber');
+      }
+
+      function calcBalance(prop) {
+        return prop.invoices.filter(i => !i.paid).reduce((s, i) => s + i.amount, 0);
+      }
+
+      /* Render Active Property Across All Views */
+      function renderProperty() {
+        const p = properties[activePropIdx];
+        const bal = calcBalance(p);
+        const balStr = `RM ${bal.toFixed(2)}`;
+
+        $('propertyBanner').style.background = p.gradient;
+        $('propertyBannerBg').innerHTML = p.svg;
+        $('propBadge').textContent = p.badge;
+        $('propSub').textContent = p.sub;
+        $('propName').textContent = p.name;
+        $('propAddr').textContent = p.addr;
+        $('propBal').textContent = balStr;
+
+        $('homeBillStat').textContent = balStr;
+        $('homeBillStat').style.color = bal > 0 ? 'var(--coral)' : 'var(--emerald)';
+        $('homeVehStat').textContent = `${p.vehicles.length} Approved`;
+        $('gatesPropLabel').textContent = p.name;
+        $('billsPropLabel').textContent = p.name;
+        $('statementTotal').textContent = balStr;
+        $('qrUnitLabel').textContent = `Muhamad Fauzi Ayub • ${p.name}`;
+        $('panicAddr').textContent = p.addr;
+        $('gateActiveTitle').textContent = p.gates[0];
+
+        // Gates buttons
+        $('gatesList').innerHTML = p.gates.map(g => `
+          <button class="clay tap" style="padding:14px;text-align:left;cursor:pointer;" data-unlock="${g}">
+            <div class="tile-icon mb8" style="color:var(--emerald);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="fs12 fw8">${g}</div>
+            <div class="fs11" style="color:var(--emerald);margin-top:3px;">Tap to lift arm</div>
+          </button>
+        `).join('');
+        $('gatesList').querySelectorAll('[data-unlock]').forEach(btn => {
+          btn.addEventListener('click', () => triggerGateUnlock(btn.dataset.unlock));
+        });
+
+        // Vehicles
+        $('vehicleList').innerHTML = p.vehicles.map(v => `
+          <div class="clay" style="padding:14px;">
+            <div class="row mb8">
+              <div><div class="fs14 fw8">${v.plate}</div><div class="fs11 muted">${v.model}</div></div>
+              <span class="badge b-emerald">Approved</span>
+            </div>
+            <div class="row" style="padding-top:8px;border-top:1px solid var(--line);">
+              <span class="fs11 muted">${v.last}</span>
+              <div class="toggle ${v.anpr ? 'on' : ''}" data-label="${v.plate} ANPR"><div class="toggle-knob"></div></div>
+            </div>
+          </div>
+        `).join('');
+        wireToggles($('vehicleList'));
+
+        // Invoices
+        $('invoiceList').innerHTML = p.invoices.map((inv, i) => `
+          <label class="clay row" style="padding:14px;cursor:pointer;">
+            <div>
+              <div class="fs13 fw8">${inv.id}</div>
+              <div class="fs11 muted">Due ${inv.due}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="text-align:right;">
+                <div class="fs13 fw8">RM ${inv.amount.toFixed(2)}</div>
+                <span class="badge ${inv.paid ? 'b-emerald' : 'b-coral'}">${inv.paid ? 'Paid' : 'Unpaid'}</span>
+              </div>
+              <input type="checkbox" class="inv-chk" data-idx="${i}" ${inv.paid ? 'disabled' : 'checked'} style="width:18px;height:18px;accent-color:#2E9E6B;" />
+            </div>
+          </label>
+        `).join('');
+
+        // Property Switcher Modal List
+        $('propertyOptions').innerHTML = properties.map((item, i) => `
+          <button class="clay-sm row tap" style="width:100%;padding:12px;text-align:left;cursor:pointer;border:2px solid ${i === activePropIdx ? 'var(--amber)' : 'transparent'};" data-pick-prop="${i}">
+            <div style="display:flex;align-items:center;gap:11px;">
+              <div style="width:42px;height:42px;border-radius:14px;background:${item.gradient};flex-shrink:0;"></div>
+              <div>
+                <div class="fs13 fw8">${item.name}</div>
+                <div class="fs11 muted">${item.badge}</div>
+              </div>
+            </div>
+            <span class="badge ${calcBalance(item) > 0 ? 'b-coral' : 'b-emerald'}">RM ${calcBalance(item).toFixed(0)}</span>
+          </button>
+        `).join('');
+        $('propertyOptions').querySelectorAll('[data-pick-prop]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activePropIdx = Number(btn.dataset.pickProp);
+            renderProperty();
+            closeModal('modal-properties');
+            showToast(`Switched to ${properties[activePropIdx].name}`, 'amber');
+          });
+        });
+
+        renderGateLogs();
+      }
+
+      function renderGateLogs() {
+        $('gateLogList').innerHTML = gateLogs.map(log => `
+          <div class="clay-sm fs11 fw7" style="padding:11px 14px;display:flex;align-items:center;gap:8px;">
+            <span class="dot" style="background:var(--emerald);"></span>
+            <span>${log}</span>
+          </div>
+        `).join('');
+      }
+
+      function triggerGateUnlock(name) {
+        $('gateActiveTitle').textContent = name;
+        $('gateActiveBadge').textContent = 'UNLOCKED';
+        $('gateActiveBadge').style.background = 'rgba(46,158,107,0.9)';
+        $('gateLed').setAttribute('fill', '#2E9E6B');
+        $('gateBox').classList.add('gate-unlocked');
+        gateLogs.unshift(`${name} — Unlocked just now`);
+        if (gateLogs.length > 4) gateLogs.pop();
+        renderGateLogs();
+        showToast(`${name} — Barrier Lifting`, 'emerald');
+        setTimeout(() => {
+          $('gateBox').classList.remove('gate-unlocked');
+          $('gateActiveBadge').textContent = 'LOCKED';
+          $('gateActiveBadge').style.background = 'rgba(255,255,255,0.14)';
+          $('gateLed').setAttribute('fill', '#D94F4F');
+        }, 2800);
+      }
+
+      function buildVisitorRow(v) {
+        const icon = v.mode === 'face'
+          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="snap-tag">FRT</span>`
+          : `<svg width="26" height="18" viewBox="0 0 40 22" fill="none"><path d="M5 14l4-7h22l4 7" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="34" height="5" rx="2" fill="currentColor" opacity="0.3"/></svg><span class="snap-tag">ANPR</span>`;
+        return `
+          <div class="clay visitor-row tap" data-ev="${v.id}">
+            <div class="snap-thumb">${icon}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="fs13 fw8" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v.name}</div>
+              <div class="fs11 muted">${v.plate} • ${v.rel}</div>
+            </div>
+            <span class="badge b-emerald">${v.match}</span>
+            <button class="heart-btn ${v.fav ? 'liked' : ''}" data-heart="${v.id}" aria-label="Pin visitor">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${v.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+          </div>`;
+      }
+
+      function renderVisitors(filterText = '') {
+        const q = filterText.trim().toLowerCase();
+        $('homeVisitorPreview').innerHTML = visitors.slice(0, 2).map(buildVisitorRow).join('');
+        const filtered = visitors.filter(v => {
+          const matchTab = activeVisitorTab === 2 ? true : v.tab === activeVisitorTab;
+          const matchQ = !q || v.name.toLowerCase().includes(q) || v.plate.toLowerCase().includes(q);
+          return matchTab && matchQ;
+        });
+        $('visitorListContainer').innerHTML = filtered.length
+          ? filtered.map(buildVisitorRow).join('')
+          : `<div class="clay-well fs12 muted" style="padding:26px;text-align:center;">No visitor passes in this tab.</div>`;
+
+        document.querySelectorAll('[data-ev]').forEach(row => {
+          row.addEventListener('click', () => openEvidence(Number(row.dataset.ev)));
+        });
+        document.querySelectorAll('[data-heart]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const v = visitors.find(x => x.id === Number(btn.dataset.heart));
+            if (v) { v.fav = !v.fav; renderVisitors($('visitorSearchInput').value); }
+          });
+        });
+      }
+
+      function openEvidence(id) {
+        const v = visitors.find(x => x.id === id) || visitors[0];
+        $('evName').textContent = v.name;
+        $('evPlate').textContent = v.plate;
+        $('evCam').textContent = v.cam;
+        $('evGate').textContent = properties[activePropIdx].gates[0];
+        $('evTime').textContent = v.time;
+        $('evMatch').textContent = `${v.match} Match`;
+        $('evStatus').textContent = v.status;
+        openModal('modal-evidence');
+      }
+
+      function renderResidents(tabIdx = 0) {
+        $('residentList').innerHTML = tabIdx === 0
+          ? residents.map((r, i) => `
+            <div style="padding:12px 16px;border-bottom:${i < residents.length - 1 ? '1px solid var(--line)' : 'none'};">
+              <div class="fs13 fw8">${r.name} <span class="fs11 muted">(${r.role})</span></div>
+              <div class="fs11 muted">${r.phone}${r.priority ? ' • High Priority' : ''}</div>
+            </div>`).join('')
+          : `<div class="fs12 muted" style="padding:18px;text-align:center;">No pending resident invitations.</div>`;
+      }
+
+      function wireToggles(root = document) {
+        root.querySelectorAll('.toggle').forEach(t => {
+          t.onclick = () => {
+            t.classList.toggle('on');
+            showToast(`${t.dataset.label} ${t.classList.contains('on') ? 'ON' : 'OFF'}`, t.classList.contains('on') ? 'emerald' : 'amber');
+          };
+        });
+      }
+
+      /* Hold-to-Confirm SOS Engine */
+      function bindHold(btnId, ringId, circumference, onDone) {
+        const btn = $(btnId);
+        const ring = $(ringId);
+        let raf = null, start = 0;
+        const DUR = 1500;
+        const stop = () => {
+          if (raf) cancelAnimationFrame(raf);
+          raf = null;
+          ring.style.strokeDashoffset = circumference;
+          btn.classList.remove('holding');
+        };
+        const tick = (now) => {
+          const p = Math.min((now - start) / DUR, 1);
+          ring.style.strokeDashoffset = circumference * (1 - p);
+          if (p >= 1) { stop(); onDone(); return; }
+          raf = requestAnimationFrame(tick);
+        };
+        const begin = (e) => {
+          e.stopPropagation();
+          start = performance.now();
+          btn.classList.add('holding');
+          raf = requestAnimationFrame(tick);
+        };
+        btn.addEventListener('mousedown', begin);
+        btn.addEventListener('mouseup', stop);
+        btn.addEventListener('mouseleave', stop);
+        btn.addEventListener('touchstart', (e) => { e.preventDefault(); begin(e); }, { passive: false });
+        btn.addEventListener('touchend', stop);
+        btn.addEventListener('touchcancel', stop);
+      }
+
+      function activateEmergency() {
+        openModal('modal-panic');
+        $('panicStepHold').classList.add('hidden');
+        $('panicStepActive').classList.remove('hidden');
+        $('homeSosSub').textContent = 'ACTIVE — Guardhouse Dispatched';
+        panicSec = 0;
+        $('panicTimer').textContent = 'Elapsed: 00:00';
+        showToast('SOS Alert Dispatched!', 'coral');
+        clearInterval(panicTimer);
+        panicTimer = setInterval(() => {
+          panicSec++;
+          const m = String(Math.floor(panicSec / 60)).padStart(2, '0');
+          const s = String(panicSec % 60).padStart(2, '0');
+          $('panicTimer').textContent = `Elapsed: ${m}:${s}`;
+        }, 1000);
+      }
+
+      function cancelEmergency() {
+        clearInterval(panicTimer);
+        panicTimer = null;
+        $('panicStepHold').classList.remove('hidden');
+        $('panicStepActive').classList.add('hidden');
+        $('homeSosSub').textContent = 'Hold ring 1.5s to alert security';
+        closeModal('modal-panic');
+        showToast('Marked Safe — Alert Cancelled', 'emerald');
+      }
+
+      /* Initialization */
+      document.addEventListener('DOMContentLoaded', () => {
+        renderProperty();
+        renderVisitors();
+        renderResidents(0);
+        wireToggles();
+
+        // Dock navigation
+        document.querySelectorAll('[data-dock]').forEach(b => b.addEventListener('click', () => switchDock(Number(b.dataset.dock))));
+        document.querySelectorAll('[data-go-dock]').forEach(b => b.addEventListener('click', () => switchDock(Number(b.dataset.goDock))));
+
+        // Modals open/close
+        document.querySelectorAll('[data-open-modal]').forEach(b => b.addEventListener('click', () => openModal(b.dataset.openModal)));
+        document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+        document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); }));
+
+        // Property Switcher Triggers
+        $('propertyBanner').addEventListener('click', () => openModal('modal-properties'));
+        document.querySelectorAll('[data-prop]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            activePropIdx = Number(chip.dataset.prop);
+            renderProperty();
+            showToast(`Switched to ${properties[activePropIdx].name}`, 'amber');
+          });
+        });
+
+        // Header buttons
+        $('btnTheme').addEventListener('click', toggleTheme);
+        $('btnProfileTheme').addEventListener('click', toggleTheme);
+        $('btnMyQR').addEventListener('click', () => openModal('modal-qr'));
+        $('btnNotif').addEventListener('click', () => openModal('modal-notifs'));
+        $('btnDownloadSOA').addEventListener('click', () => showToast('Statement PDF downloaded', 'emerald'));
+
+        // Evidence Modal Actions
+        $('evCallBtn').addEventListener('click', () => showToast('Calling visitor...', 'emerald'));
+        $('evFlagBtn').addEventListener('click', () => { closeModal('modal-evidence'); showToast('Flagged to Guardhouse', 'coral'); });
+        $('evReinviteBtn').addEventListener('click', () => { closeModal('modal-evidence'); openModal('modal-invite'); });
+
+        // Panic Alarm
+        $('homePanicCard').addEventListener('click', () => {
+          $('panicStepHold').classList.remove('hidden');
+          $('panicStepActive').classList.add('hidden');
+          openModal('modal-panic');
+        });
+        bindHold('homeSosBtn', 'homeSosRing', 188.5, activateEmergency);
+        bindHold('modalSosBtn', 'modalSosRing', 364.4, activateEmergency);
+        $('panicInstantBtn').addEventListener('click', activateEmergency);
+        $('panicCancelBtn').addEventListener('click', cancelEmergency);
+
+        // Segmented Tabs
+        document.querySelectorAll('.seg-bar').forEach(bar => {
+          const pill = bar.querySelector('.seg-pill');
+          const tabs = bar.querySelectorAll('.seg-tab');
+          tabs.forEach(t => t.addEventListener('click', () => {
+            const idx = Number(t.dataset.idx);
+            pill.style.transform = `translateX(${idx * 100}%)`;
+            tabs.forEach((x, i) => x.classList.toggle('active', i === idx));
+            if (bar.dataset.seg === 'visitor') { activeVisitorTab = idx; renderVisitors($('visitorSearchInput').value); }
+            if (bar.dataset.seg === 'resident') renderResidents(idx);
+          }));
+        });
+
+        // Search Expand
+        $('visitorSearchBox').addEventListener('click', () => {
+          $('visitorSearchBox').classList.add('open');
+          $('visitorSearchInput').focus();
+        });
+        $('visitorSearchInput').addEventListener('input', (e) => renderVisitors(e.target.value));
+        $('visitorSearchInput').addEventListener('blur', (e) => {
+          if (!e.target.value.trim()) $('visitorSearchBox').classList.remove('open');
+        });
+
+        // Pay Now (Button to Progress)
+        $('payNowBtn').addEventListener('click', () => {
+          const btn = $('payNowBtn');
+          if (btn.classList.contains('loading')) return;
+          const p = properties[activePropIdx];
+          const checked = [...document.querySelectorAll('.inv-chk:checked')];
+          if (!checked.length) { showToast('No unpaid invoices selected', 'amber'); return; }
+          btn.classList.add('loading');
+          btn.innerHTML = `<div class="spinner"></div>`;
+          setTimeout(() => {
+            checked.forEach(c => p.invoices[Number(c.dataset.idx)].paid = true);
+            btn.classList.remove('loading');
+            btn.classList.add('success');
+            btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+            renderProperty();
+            showToast('Payment Successful!', 'emerald');
+            setTimeout(() => {
+              btn.classList.remove('success');
+              btn.textContent = 'Pay Selected Invoices';
+            }, 1300);
+          }, 850);
+        });
+
+        // Send New Visitor Invitation
+        $('invSubmitBtn').addEventListener('click', () => {
+          const name = $('invName').value.trim() || 'Guest Visitor';
+          const plate = $('invPlate').value.trim().toUpperCase() || 'WXX 2026';
+          visitors.unshift({
+            id: Date.now(), name, plate, rel: 'Today • Scheduled', time: '29/12/2026 Pending',
+            status: 'Invited', match: 'QR Sent', cam: 'FRT Pending', mode: 'face', tab: 0, fav: false
+          });
+          $('invName').value = '';
+          $('invPlate').value = '';
+          activeVisitorTab = 0;
+          renderVisitors();
+          closeModal('modal-invite');
+          switchDock(1);
+          showToast(`Invitation sent to ${name}`, 'emerald');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
