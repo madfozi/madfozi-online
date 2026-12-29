@@ -3,93 +3,526 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FPL Mini-League Dashboard</title>
+  <title>FLNG - LEAGUE OF NATURAL GOALS</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    :root {
+      --bg: #0f0012;
+      --card: #1d0024;
+      --card-2: #2a0033;
+      --accent: #00ff87;
+      --accent-2: #e90052;
+      --cyan: #04f5ff;
+      --gold: #ffd166;
+      --text: #f5f5f7;
+      --muted: #b39eb8;
+      --border: #3d1247;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #120015;
-      color: #f5f5f5;
       margin: 0;
-      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #2e0038 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
     }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { color: #00ff87; margin-bottom: 4px; }
-    .meta { color: #b9a3bd; font-size: 0.9rem; margin-bottom: 20px; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #240029;
-      border-radius: 10px;
-      overflow: hidden;
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px;
     }
-    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #38003c; }
-    th { background: #38003c; color: #00ff87; font-size: 0.85rem; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); color: var(--accent); letter-spacing: -0.5px; }
+    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      display: inline-block; background: var(--card-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--cyan);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      font-size: 0.9rem; transition: 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active { background: var(--accent); color: #120015; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+    .award-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .award-val { font-size: 1.25rem; font-weight: 800; color: var(--accent); margin: 6px 0 2px; }
+    .award-sub { font-size: 0.85rem; color: var(--text); opacity: 0.9; }
+    .award-card.danger .award-val { color: #ff5c8a; }
+    .award-card.gold .award-val { color: var(--gold); }
+    .award-card.cyan .award-val { color: var(--cyan); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: var(--card-2); color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
+    th:hover { color: var(--cyan); }
     tr:last-child td { border-bottom: none; }
-    .num { text-align: right; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .up { color: var(--accent); font-weight: 700; }
+    .down { color: #ff5c8a; font-weight: 700; }
+    .flat { color: var(--muted); }
+    .chip-pill {
+      display: inline-block; font-size: 0.7rem; padding: 2px 7px; border-radius: 999px;
+      background: #3d1247; color: var(--cyan); margin: 1px 2px;
+    }
+
+    /* Controls */
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    select, button.action-btn {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 9px; font-size: 0.9rem; cursor: pointer;
+    }
+    button.action-btn { background: var(--accent-2); border-color: var(--accent-2); font-weight: 700; }
+    button.action-btn:hover { opacity: 0.9; }
+    .chart-box { position: relative; height: 390px; width: 100%; }
+
+    /* Compare */
+    .h2h-row {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .h2h-row:last-child { border-bottom: none; }
+    .h2h-left { text-align: right; font-weight: 700; }
+    .h2h-right { text-align: left; font-weight: 700; }
+    .h2h-label { text-align: center; font-size: 0.78rem; text-transform: uppercase; color: var(--muted); min-width: 110px; }
+    .win { color: var(--accent); }
+
+    /* Trivia */
+    .trivia-card { border-left: 4px solid var(--gold); }
+    .trivia-card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--gold); }
+    .trivia-card p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--text); }
+
+    /* Banter box */
+    textarea.banter {
+      width: 100%; min-height: 210px; background: #120015; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.45;
+    }
+
+    .loader { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 1.05rem; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1 id="league-title">Loading FPL League...</h1>
-    <div class="meta" id="league-meta">Connecting to Apps Script backend...</div>
+<div class="container">
+  <header>
+    <div>
+      <h1 id="league-title">Loading FPL War Room...</h1>
+      <div class="meta" id="league-meta">Connecting to Apps Script backend...</div>
+    </div>
+    <div id="gw-badge" class="badge">GW --</div>
+  </header>
 
-    <table id="standings-table" style="display:none;">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Team</th>
-          <th>Manager</th>
-          <th>Captain</th>
-          <th class="num">GW (Net)</th>
-          <th class="num">Bench</th>
-          <th class="num">Total</th>
-        </tr>
-      </thead>
-      <tbody id="standings-body"></tbody>
-    </table>
+  <div id="loading" class="loader">Fetching live standings, week-by-week history, and banter awards...</div>
+
+  <div id="app" style="display:none;">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="standings">🏆 Standings &amp; Banter</button>
+      <button class="tab-btn" data-tab="movement">📈 Week-to-Week Movement</button>
+      <button class="tab-btn" data-tab="compare">⚔️ Head-to-Head Compare</button>
+      <button class="tab-btn" data-tab="trivia">📜 Once Upon a Time &amp; Trivia</button>
+    </div>
+
+    <!-- TAB 1: STANDINGS & BANTER -->
+    <section id="tab-standings" class="tab-panel active">
+      <div class="grid-3" id="awards-grid"></div>
+
+      <div class="table-wrap" style="margin-bottom:20px;">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="rank">#</th>
+              <th data-sort="teamName">Team / Manager</th>
+              <th data-sort="captain">Captain</th>
+              <th data-sort="netGwPoints" class="num">GW (Net)</th>
+              <th data-sort="benchPoints" class="num">Bench</th>
+              <th data-sort="totalHits" class="num">Season Hits</th>
+              <th data-sort="totalPoints" class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="standings-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="controls" style="justify-content:space-between;">
+          <strong>📲 Copyable WhatsApp / Telegram Wrap-Up</strong>
+          <button class="action-btn" id="copy-banter-btn">Copy Banter</button>
+        </div>
+        <textarea id="banter-text" class="banter" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 2: MOVEMENT -->
+    <section id="tab-movement" class="tab-panel">
+      <div class="card">
+        <div class="controls">
+          <label for="chart-mode">View:</label>
+          <select id="chart-mode">
+            <option value="leagueRank">Mini-League Rank (Top = #1)</option>
+            <option value="total">Cumulative Total Points</option>
+            <option value="netPts">Weekly Net Points</option>
+          </select>
+          <span class="meta">Tip: Click any team name in the legend to hide/show them.</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="movement-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMPARE -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="controls">
+          <select id="cmp-a"></select>
+          <strong style="color:var(--accent-2);">VS</strong>
+          <select id="cmp-b"></select>
+        </div>
+        <div id="h2h-stats"></div>
+      </div>
+      <div class="card">
+        <div class="chart-box">
+          <canvas id="compare-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRIVIA -->
+    <section id="tab-trivia" class="tab-panel">
+      <div class="grid-2" id="trivia-grid"></div>
+      <div class="card">
+        <h3 style="margin-top:0; color:var(--cyan);">🃏 Chip Usage Tracker</h3>
+        <div id="chips-list" class="meta"></div>
+      </div>
+    </section>
   </div>
+</div>
 
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxXPFPaPcBuxRIEz_pYiAaOaDDaTiyW8vd6oRfgonCvMllSIsmATVoasLTF1G16Qcmu/exec"; // <-- Paste your Google Apps Script /exec URL
+<script>
+  const API_URL = "https://script.google.com/macros/s/AKfycbxXPFPaPcBuxRIEz_pYiAaOaDDaTiyW8vd6oRfgonCvMllSIsmATVoasLTF1G16Qcmu/exec"; // <-- Paste your Google Apps Script /exec URL
 
-    async function loadDashboard() {
-      try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
+  let leagueData = null;
+  let sortState = { key: "rank", asc: true };
+  let movementChart = null;
+  let compareChart = null;
 
-        if (data.error) {
-          document.getElementById("league-meta").textContent = data.error;
-          return;
-        }
+  const COLORS = [
+    "#00ff87", "#04f5ff", "#e90052", "#ffd166", "#a78bfa",
+    "#fb923c", "#34d399", "#f472b6", "#60a5fa", "#facc15",
+    "#c084fc", "#f87171", "#2dd4bf", "#a3e635", "#e879f9"
+  ];
 
-        document.getElementById("league-title").textContent = `${data.leagueName} — GW ${data.gameweek}`;
-        document.getElementById("league-meta").textContent = `Updated: ${new Date(data.updatedAt).toLocaleString()}`;
+  // Tab switching
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      if (btn.dataset.tab === "movement") renderMovementChart();
+      if (btn.dataset.tab === "compare") renderCompare();
+    });
+  });
 
-        const tbody = document.getElementById("standings-body");
-        tbody.innerHTML = "";
+  // Load data
+  async function init() {
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
 
-        data.managers.forEach(m => {
-          const hitText = m.transferCost > 0 ? ` (-${m.transferCost})` : "";
-          const row = document.createElement("tr");
-          row.innerHTML = `
-            <td>${m.rank}</td>
-            <td><strong>${m.teamName}</strong></td>
-            <td>${m.managerName}</td>
-            <td>${m.captain}</td>
-            <td class="num">${m.netGwPoints}${hitText}</td>
-            <td class="num">${m.benchPoints}</td>
-            <td class="num"><strong>${m.totalPoints}</strong></td>
-          `;
-          tbody.appendChild(row);
-        });
+      leagueData = data;
+      document.getElementById("league-title").textContent = data.leagueName;
+      document.getElementById("gw-badge").textContent = `GW ${data.gameweek}`;
+      document.getElementById("league-meta").textContent =
+        `${data.managers.length} teams · Updated ${new Date(data.updatedAt).toLocaleString()}`;
 
-        document.getElementById("standings-table").style.display = "table";
-      } catch (err) {
-        document.getElementById("league-meta").textContent = "Failed to load data: " + err.message;
-      }
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("app").style.display = "block";
+
+      renderAwards();
+      renderTable();
+      renderBanterText();
+      setupCompareSelectors();
+      renderTrivia();
+    } catch (err) {
+      document.getElementById("loading").textContent = "Failed to load data: " + err.message;
     }
+  }
 
-    loadDashboard();
-  </script>
+  function renderAwards() {
+    const ms = leagueData.managers;
+    const motw = [...ms].sort((a, b) => b.netGwPoints - a.netGwPoints)[0];
+    const spoon = [...ms].sort((a, b) => a.netGwPoints - b.netGwPoints)[0];
+    const bench = [...ms].sort((a, b) => b.benchPoints - a.benchPoints)[0];
+    const riser = [...ms].sort((a, b) => (b.lastRank - b.rank) - (a.lastRank - a.rank))[0];
+    const faller = [...ms].sort((a, b) => (a.lastRank - a.rank) - (b.lastRank - b.rank))[0];
+    const hitter = [...ms].sort((a, b) => b.transferCost - a.transferCost)[0];
+
+    const riseDiff = riser.lastRank - riser.rank;
+    const fallDiff = faller.lastRank - faller.rank;
+
+    const cards = [
+      { cls: "gold", title: "🥇 Manager of the Week", val: motw.managerName, sub: `${motw.netGwPoints} net pts (${motw.teamName})` },
+      { cls: "danger", title: "🪵 Wooden Spoon", val: spoon.managerName, sub: `${spoon.netGwPoints} net pts — tough week!` },
+      { cls: "cyan", title: "🪑 Bench Regret", val: bench.managerName, sub: `${bench.benchPoints} pts stranded on bench` },
+      { cls: "", title: "🚀 Biggest Rise", val: riser.managerName, sub: riseDiff > 0 ? `Climbed +${riseDiff} to #${riser.rank}` : `Holding #${riser.rank}` },
+      { cls: "danger", title: "📉 Biggest Fall", val: faller.managerName, sub: fallDiff < 0 ? `Dropped ${fallDiff} to #${faller.rank}` : `No major drop (#${faller.rank})` },
+      { cls: "gold", title: "💸 Hit Watch", val: hitter.transferCost > 0 ? hitter.managerName : "All Clean", sub: hitter.transferCost > 0 ? `Took a -${hitter.transferCost} hit` : "Zero transfer hits taken!" }
+    ];
+
+    document.getElementById("awards-grid").innerHTML = cards.map(c => `
+      <div class="card award-card ${c.cls}">
+        <div class="award-title">${c.title}</div>
+        <div class="award-val">${c.val}</div>
+        <div class="award-sub">${c.sub}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderTable() {
+    const ms = [...leagueData.managers].sort((a, b) => {
+      const { key, asc } = sortState;
+      const valA = a[key], valB = b[key];
+      if (typeof valA === "string") return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      return asc ? valA - valB : valB - valA;
+    });
+
+    const tbody = document.getElementById("standings-body");
+    tbody.innerHTML = ms.map(m => {
+      const diff = m.lastRank - m.rank;
+      const arrow = diff > 0 ? `<span class="up">▲${diff}</span>` : diff < 0 ? `<span class="down">▼${Math.abs(diff)}</span>` : `<span class="flat">–</span>`;
+      const hitStr = m.transferCost > 0 ? ` <span class="down">(-${m.transferCost})</span>` : "";
+      return `
+        <tr>
+          <td><strong>${m.rank}</strong> ${arrow}</td>
+          <td><strong>${m.teamName}</strong><br><span class="meta">${m.managerName}</span></td>
+          <td>${m.captain}</td>
+          <td class="num">${m.netGwPoints}${hitStr}</td>
+          <td class="num">${m.benchPoints}</td>
+          <td class="num">${m.totalHits > 0 ? `-${m.totalHits}` : 0}</td>
+          <td class="num"><strong>${m.totalPoints}</strong></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  document.querySelectorAll("th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.dataset.sort;
+      sortState.asc = sortState.key === key ? !sortState.asc : key === "rank" || key === "teamName";
+      sortState.key = key;
+      renderTable();
+    });
+  });
+
+  function renderBanterText() {
+    const ms = leagueData.managers;
+    const motw = [...ms].sort((a, b) => b.netGwPoints - a.netGwPoints)[0];
+    const spoon = [...ms].sort((a, b) => a.netGwPoints - b.netGwPoints)[0];
+    const bench = [...ms].sort((a, b) => b.benchPoints - a.benchPoints)[0];
+    const top10 = [...ms].sort((a, b) => a.rank - b.rank).slice(0, 10);
+    const leaderPts = top10[0]?.totalPoints || 0;
+
+    let txt = `🏆 ${leagueData.leagueName.toUpperCase()} - GW ${leagueData.gameweek} WRAP-UP 🏆\n\n`;
+    txt += `🥇 Manager of the Week: ${motw.managerName} (${motw.netGwPoints} pts)\n`;
+    txt += `🪵 Wooden Spoon: ${spoon.managerName} (${spoon.netGwPoints} pts)\n`;
+    txt += `🪑 Bench Regret: ${bench.managerName} (${bench.benchPoints} pts stranded)\n\n`;
+    txt += `⚔️ RACE FOR THE TITLE (TOP 10):\n`;
+    top10.forEach((t, i) => {
+      const gap = i === 0 ? "[Leader]" : `(-${leaderPts - t.totalPoints})`;
+      txt += `${t.rank}. ${t.teamName} (${t.managerName}) - ${t.totalPoints} pts ${gap}\n`;
+    });
+
+    document.getElementById("banter-text").value = txt;
+  }
+
+  document.getElementById("copy-banter-btn").addEventListener("click", () => {
+    const ta = document.getElementById("banter-text");
+    ta.select();
+    navigator.clipboard.writeText(ta.value);
+    const btn = document.getElementById("copy-banter-btn");
+    btn.textContent = "Copied!";
+    setTimeout(() => btn.textContent = "Copy Banter", 1800);
+  });
+
+  // Week-to-Week Movement Chart
+  document.getElementById("chart-mode").addEventListener("change", renderMovementChart);
+
+  function renderMovementChart() {
+    const mode = document.getElementById("chart-mode").value;
+    const labels = leagueData.gws.map(g => `GW${g}`);
+    const datasets = leagueData.managers.map((m, idx) => ({
+      label: m.managerName,
+      data: leagueData.gws.map(gw => {
+        const rec = m.history.find(h => h.gw === gw);
+        return rec ? rec[mode] : null;
+      }),
+      borderColor: COLORS[idx % COLORS.length],
+      backgroundColor: COLORS[idx % COLORS.length],
+      tension: 0.3,
+      borderWidth: 2,
+      pointRadius: 3
+    }));
+
+    if (movementChart) movementChart.destroy();
+    const ctx = document.getElementById("movement-chart").getContext("2d");
+    movementChart = new Chart(ctx, {
+      type: "line",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: "#f5f5f7" } } },
+        scales: {
+          x: { ticks: { color: "#b39eb8" }, grid: { color: "rgba(255,255,255,0.06)" } },
+          y: {
+            reverse: mode === "leagueRank",
+            ticks: { color: "#b39eb8", precision: 0 },
+            grid: { color: "rgba(255,255,255,0.06)" }
+          }
+        }
+      }
+    });
+  }
+
+  // Head-to-Head Compare
+  function setupCompareSelectors() {
+    const selA = document.getElementById("cmp-a");
+    const selB = document.getElementById("cmp-b");
+    const opts = leagueData.managers.map((m, i) => `<option value="${i}">${m.managerName} (${m.teamName})</option>`).join("");
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    if (leagueData.managers.length > 1) selB.selectedIndex = 1;
+    selA.addEventListener("change", renderCompare);
+    selB.addEventListener("change", renderCompare);
+  }
+
+  function renderCompare() {
+    const a = leagueData.managers[document.getElementById("cmp-a").value];
+    const b = leagueData.managers[document.getElementById("cmp-b").value];
+    if (!a || !b) return;
+
+    let aWins = 0, bWins = 0, draws = 0;
+    leagueData.gws.forEach(gw => {
+      const ra = a.history.find(h => h.gw === gw);
+      const rb = b.history.find(h => h.gw === gw);
+      if (ra && rb) {
+        if (ra.netPts > rb.netPts) aWins++;
+        else if (rb.netPts > ra.netPts) bWins++;
+        else draws++;
+      }
+    });
+
+    const row = (label, vA, vB, lowerBetter = false) => {
+      const aWin = lowerBetter ? vA < vB : vA > vB;
+      const bWin = lowerBetter ? vB < vA : vB > vA;
+      return `
+        <div class="h2h-row">
+          <div class="h2h-left ${aWin ? "win" : ""}">${vA}</div>
+          <div class="h2h-label">${label}</div>
+          <div class="h2h-right ${bWin ? "win" : ""}">${vB}</div>
+        </div>`;
+    };
+
+    document.getElementById("h2h-stats").innerHTML =
+      row("League Rank", `#${a.rank}`, `#${b.rank}`, true) +
+      row("Total Points", a.totalPoints, b.totalPoints) +
+      row("H2H GW Wins", aWins, bWins) +
+      row("Season Hits", `-${a.totalHits}`, `-${b.totalHits}`, false) +
+      row("Bench Points", a.totalBench, b.totalBench, true) +
+      row("Transfers Made", a.totalTransfers, b.totalTransfers, true);
+
+    if (compareChart) compareChart.destroy();
+    const ctx = document.getElementById("compare-chart").getContext("2d");
+    compareChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: leagueData.gws.map(g => `GW${g}`),
+        datasets: [
+          {
+            label: a.managerName,
+            data: leagueData.gws.map(gw => (a.history.find(h => h.gw === gw) || {}).netPts ?? 0),
+            backgroundColor: "#00ff87"
+          },
+          {
+            label: b.managerName,
+            data: leagueData.gws.map(gw => (b.history.find(h => h.gw === gw) || {}).netPts ?? 0),
+            backgroundColor: "#e90052"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#f5f5f7" } } },
+        scales: {
+          x: { ticks: { color: "#b39eb8" }, grid: { display: false } },
+          y: { ticks: { color: "#b39eb8" }, grid: { color: "rgba(255,255,255,0.06)" } }
+        }
+      }
+    });
+  }
+
+  // Once Upon a Time & Trivia
+  function renderTrivia() {
+    let bestGw = { pts: -999 }, worstGw = { pts: 999 }, biggestBench = { bench: -1 };
+    leagueData.managers.forEach(m => {
+      m.history.forEach(h => {
+        if (h.netPts > bestGw.pts) bestGw = { pts: h.netPts, gw: h.gw, manager: m.managerName, team: m.teamName };
+        if (h.netPts < worstGw.pts) worstGw = { pts: h.netPts, gw: h.gw, manager: m.managerName, team: m.teamName };
+        if (h.bench > biggestBench.bench) biggestBench = { bench: h.bench, gw: h.gw, manager: m.managerName };
+      });
+    });
+
+    const hitKing = [...leagueData.managers].sort((a, b) => b.totalHits - a.totalHits)[0];
+    const transferAddict = [...leagueData.managers].sort((a, b) => b.totalTransfers - a.totalTransfers)[0];
+    const benchKing = [...leagueData.managers].sort((a, b) => b.totalBench - a.totalBench)[0];
+
+    const trivia = [
+      { title: "👑 Highest Single Gameweek", body: `Once upon a time in <strong>GW ${bestGw.gw}</strong>, <strong>${bestGw.manager}</strong> (${bestGw.team}) dropped a massive <strong>${bestGw.pts} net pts</strong>.` },
+      { title: "💀 Worst Disasterclass Ever", body: `In <strong>GW ${worstGw.gw}</strong>, <strong>${worstGw.manager}</strong> recorded just <strong>${worstGw.pts} net pts</strong>. Truly unforgettable.` },
+      { title: "🪑 Single-GW Bench Nightmare", body: `<strong>${biggestBench.manager}</strong> left <strong>${biggestBench.bench} pts</strong> rotting on the bench in <strong>GW ${biggestBench.gw}</strong>.` },
+      { title: "💸 The Transfer Hit Addict", body: `<strong>${hitKing.managerName}</strong> has paid <strong>-${hitKing.totalHits} pts</strong> in transfer hits this season — bold strategy!` },
+      { title: "🔄 Most Active Tinkerer", body: `<strong>${transferAddict.managerName}</strong> has made <strong>${transferAddict.totalTransfers}</strong> total transfers so far.` },
+      { title: "😭 All-Time Bench Regret", body: `<strong>${benchKing.managerName}</strong> has left a cumulative <strong>${benchKing.totalBench} pts</strong> on the bench across the season.` }
+    ];
+
+    document.getElementById("trivia-grid").innerHTML = trivia.map(t => `
+      <div class="card trivia-card">
+        <h3>${t.title}</h3>
+        <p>${t.body}</p>
+      </div>
+    `).join("");
+
+    document.getElementById("chips-list").innerHTML = leagueData.managers.map(m => {
+      const pills = m.chips.length
+        ? m.chips.map(c => `<span class="chip-pill">${c.name} (GW${c.gw})</span>`).join("")
+        : `<span class="flat">No chips used yet</span>`;
+      return `<div style="margin-bottom:8px;"><strong>${m.managerName}:</strong> ${pills}</div>`;
+    }).join("");
+  }
+
+  init();
+</script>
 </body>
 </html>
