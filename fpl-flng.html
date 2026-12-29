@@ -3,209 +3,199 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FLNG - LEAGUE OF NATURAL GOALS</title>
+  <title>FLNG - League of Natural Goals FPL</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #0f0012;
-      --card: #1d0024;
-      --card-2: #2a0033;
-      --accent: #00ff87;
-      --accent-2: #e90052;
-      --cyan: #04f5ff;
-      --gold: #ffd166;
-      --text: #f5f5f7;
-      --muted: #b39eb8;
-      --border: #3d1247;
+      --bg: #0f0012; --card: #1d0024; --card-2: #2a0033;
+      --accent: #00ff87; --accent-2: #e90052; --cyan: #04f5ff; --gold: #ffd166;
+      --text: #f5f5f7; --muted: #b39eb8; --border: #3d1247;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top right, #2e0038 0%, var(--bg) 55%);
-      color: var(--text);
-      min-height: 100vh;
+      color: var(--text); min-height: 100vh;
     }
-    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px 16px 60px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-      gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 16px;
+      gap: 12px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 14px;
     }
-    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); color: var(--accent); letter-spacing: -0.5px; }
-    .meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .badge {
-      display: inline-block; background: var(--card-2); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--cyan);
-    }
+    h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.1rem); color: var(--accent); }
+    .meta { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .badge { background: var(--card-2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--cyan); }
 
-    /* Tabs */
-    .tabs {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
-    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .tab-btn {
       background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      padding: 10px 16px; border-radius: 10px; cursor: pointer; font-weight: 600;
-      font-size: 0.9rem; transition: 0.15s ease;
+      padding: 10px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
     }
-    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
     .tab-btn.active { background: var(--accent); color: #120015; border-color: var(--accent); }
     .tab-panel { display: none; }
-    .tab-panel.active { display: block; animation: fadeIn 0.25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .tab-panel.active { display: block; }
 
-    /* Cards & Grids */
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 20px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.28);
-    }
-    .award-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
-    .award-val { font-size: 1.25rem; font-weight: 800; color: var(--accent); margin: 6px 0 2px; }
-    .award-sub { font-size: 0.85rem; color: var(--text); opacity: 0.9; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .award-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .award-val { font-size: 1.2rem; font-weight: 800; color: var(--accent); margin: 5px 0 2px; }
+    .award-sub { font-size: 0.84rem; opacity: 0.92; }
     .award-card.danger .award-val { color: #ff5c8a; }
     .award-card.gold .award-val { color: var(--gold); }
     .award-card.cyan .award-val { color: var(--cyan); }
 
-    /* Table */
     .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
     table { width: 100%; border-collapse: collapse; min-width: 680px; }
-    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-    th { background: var(--card-2); color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
-    th:hover { color: var(--cyan); }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255,255,255,0.03); }
+    th, td { padding: 11px 13px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    th { background: var(--card-2); color: var(--accent); font-size: 0.75rem; text-transform: uppercase; cursor: pointer; }
+    tbody tr { cursor: pointer; transition: 0.12s; }
+    tbody tr:hover td { background: rgba(0,255,135,0.06); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .up { color: var(--accent); font-weight: 700; }
     .down { color: #ff5c8a; font-weight: 700; }
     .flat { color: var(--muted); }
-    .chip-pill {
-      display: inline-block; font-size: 0.7rem; padding: 2px 7px; border-radius: 999px;
-      background: #3d1247; color: var(--cyan); margin: 1px 2px;
-    }
+    .chip-pill { display: inline-block; font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; background: #3d1247; color: var(--cyan); margin: 1px 2px; }
 
-    /* Controls */
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
     select, button.action-btn {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      padding: 9px 14px; border-radius: 9px; font-size: 0.9rem; cursor: pointer;
+      padding: 8px 13px; border-radius: 9px; font-size: 0.88rem; cursor: pointer;
     }
     button.action-btn { background: var(--accent-2); border-color: var(--accent-2); font-weight: 700; }
-    button.action-btn:hover { opacity: 0.9; }
-    .chart-box { position: relative; height: 390px; width: 100%; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .chart-box { position: relative; height: 370px; width: 100%; }
 
-    /* Compare */
-    .h2h-row {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
+    textarea.banter {
+      width: 100%; min-height: 300px; background: #120015; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; line-height: 1.48;
     }
-    .h2h-row:last-child { border-bottom: none; }
+
+    /* Modal for Team Lineup & Stats */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      z-index: 999; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--accent); border-radius: 16px;
+      width: 100%; max-width: 760px; max-height: 88vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .close-btn { background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 11px; cursor: pointer; font-weight: 700; }
+    .lineup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .player-tile {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center;
+    }
+    .player-tile.cap { border-color: var(--gold); }
+    .player-tile.bench { opacity: 0.7; border-style: dashed; }
+    .p-name { font-weight: 700; font-size: 0.84rem; }
+    .p-meta { font-size: 0.72rem; color: var(--muted); }
+    .p-pts { font-size: 1rem; font-weight: 800; color: var(--accent); margin-top: 3px; }
+    .loader { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .h2h-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
     .h2h-left { text-align: right; font-weight: 700; }
     .h2h-right { text-align: left; font-weight: 700; }
-    .h2h-label { text-align: center; font-size: 0.78rem; text-transform: uppercase; color: var(--muted); min-width: 110px; }
+    .h2h-label { text-align: center; font-size: 0.76rem; color: var(--muted); text-transform: uppercase; min-width: 110px; }
     .win { color: var(--accent); }
-
-    /* Trivia */
     .trivia-card { border-left: 4px solid var(--gold); }
-    .trivia-card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--gold); }
-    .trivia-card p { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--text); }
-
-    /* Banter box */
-    textarea.banter {
-      width: 100%; min-height: 210px; background: #120015; color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.45;
-    }
-
-    .loader { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 1.05rem; }
+    .trivia-card h3 { margin: 0 0 6px; font-size: 0.96rem; color: var(--gold); }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
     <div>
-      <h1 id="league-title">Loading FPL War Room...</h1>
+      <h1 id="league-title">Loading FLNG - League of Natural Goals FPL Room...</h1>
       <div class="meta" id="league-meta">Connecting to Apps Script backend...</div>
     </div>
-    <div id="gw-badge" class="badge">GW --</div>
+    <div class="header-right">
+      <label for="gw-select" class="meta">View GW:</label>
+      <select id="gw-select"></select>
+      <div id="gw-badge" class="badge">GW --</div>
+    </div>
   </header>
 
-  <div id="loading" class="loader">Fetching live standings, week-by-week history, and banter awards...</div>
+  <div id="loading" class="loader">Fetching live standings, lineups, transfers &amp; past-week history...</div>
 
   <div id="app" style="display:none;">
     <div class="tabs">
-      <button class="tab-btn active" data-tab="standings">🏆 Standings &amp; Banter</button>
+      <button class="tab-btn active" data-tab="standings">🏆 Standings &amp; Lineups</button>
+      <button class="tab-btn" data-tab="banter">🔥 Banter &amp; Projections</button>
       <button class="tab-btn" data-tab="movement">📈 Week-to-Week Movement</button>
-      <button class="tab-btn" data-tab="compare">⚔️ Head-to-Head Compare</button>
-      <button class="tab-btn" data-tab="trivia">📜 Once Upon a Time &amp; Trivia</button>
+      <button class="tab-btn" data-tab="compare">⚔️ Head-to-Head</button>
+      <button class="tab-btn" data-tab="trivia">📜 Once Upon a Time</button>
     </div>
 
-    <!-- TAB 1: STANDINGS & BANTER -->
+    <!-- TAB 1: STANDINGS -->
     <section id="tab-standings" class="tab-panel active">
       <div class="grid-3" id="awards-grid"></div>
-
-      <div class="table-wrap" style="margin-bottom:20px;">
+      <div class="meta" style="margin-bottom:8px;">💡 Click any team row to inspect their full lineup, transfers, and season stats.</div>
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th data-sort="rank">#</th>
               <th data-sort="teamName">Team / Manager</th>
-              <th data-sort="captain">Captain</th>
+              <th>Captain</th>
               <th data-sort="netGwPoints" class="num">GW (Net)</th>
               <th data-sort="benchPoints" class="num">Bench</th>
-              <th data-sort="totalHits" class="num">Season Hits</th>
+              <th data-sort="totalHits" class="num">Hits</th>
               <th data-sort="totalPoints" class="num">Total</th>
             </tr>
           </thead>
           <tbody id="standings-body"></tbody>
         </table>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="controls" style="justify-content:space-between;">
-          <strong>📲 Copyable WhatsApp / Telegram Wrap-Up</strong>
-          <button class="action-btn" id="copy-banter-btn">Copy Banter</button>
+    <!-- TAB 2: BANTER & PROJECTIONS -->
+    <section id="tab-banter" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="controls" style="justify-content:space-between;">
+            <strong>🏆 Post-GW Spotlight &amp; Wrap-Up</strong>
+            <button class="action-btn" onclick="copyText('post-banter-text', this)">Copy Wrap-Up</button>
+          </div>
+          <textarea id="post-banter-text" class="banter" readonly></textarea>
         </div>
-        <textarea id="banter-text" class="banter" readonly></textarea>
+        <div class="card">
+          <div class="controls" style="justify-content:space-between;">
+            <strong>🔮 Pre-GW Projections &amp; Banter</strong>
+            <button class="action-btn" onclick="copyText('pre-banter-text', this)">Copy Projections</button>
+          </div>
+          <textarea id="pre-banter-text" class="banter" readonly></textarea>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 2: MOVEMENT -->
+    <!-- TAB 3: MOVEMENT -->
     <section id="tab-movement" class="tab-panel">
       <div class="card">
         <div class="controls">
-          <label for="chart-mode">View:</label>
           <select id="chart-mode">
-            <option value="leagueRank">Mini-League Rank (Top = #1)</option>
+            <option value="leagueRank">Mini-League Rank (#1 at top)</option>
             <option value="total">Cumulative Total Points</option>
             <option value="netPts">Weekly Net Points</option>
           </select>
-          <span class="meta">Tip: Click any team name in the legend to hide/show them.</span>
         </div>
-        <div class="chart-box">
-          <canvas id="movement-chart"></canvas>
-        </div>
+        <div class="chart-box"><canvas id="movement-chart"></canvas></div>
       </div>
     </section>
 
-    <!-- TAB 3: COMPARE -->
+    <!-- TAB 4: COMPARE -->
     <section id="tab-compare" class="tab-panel">
-      <div class="card" style="margin-bottom:16px;">
+      <div class="card" style="margin-bottom:14px;">
         <div class="controls">
-          <select id="cmp-a"></select>
-          <strong style="color:var(--accent-2);">VS</strong>
-          <select id="cmp-b"></select>
+          <select id="cmp-a"></select> <strong style="color:var(--accent-2);">VS</strong> <select id="cmp-b"></select>
         </div>
         <div id="h2h-stats"></div>
       </div>
-      <div class="card">
-        <div class="chart-box">
-          <canvas id="compare-chart"></canvas>
-        </div>
-      </div>
+      <div class="card"><div class="chart-box"><canvas id="compare-chart"></canvas></div></div>
     </section>
 
-    <!-- TAB 4: TRIVIA -->
+    <!-- TAB 5: TRIVIA -->
     <section id="tab-trivia" class="tab-panel">
       <div class="grid-2" id="trivia-grid"></div>
       <div class="card">
@@ -216,21 +206,41 @@
   </div>
 </div>
 
+<!-- TEAM PROFILE MODAL -->
+<div class="modal-backdrop" id="team-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="m-team-name" style="margin:0; color:var(--accent);"></h2>
+        <div id="m-team-meta" class="meta"></div>
+      </div>
+      <button class="close-btn" id="close-modal">✕ Close</button>
+    </div>
+    <div class="grid-3" id="m-stats-grid"></div>
+    <h4 style="color:var(--cyan); margin:10px 0 6px;">🔁 Setup Changes / Transfers (This GW)</h4>
+    <div id="m-transfers" class="meta" style="margin-bottom:12px;"></div>
+    <h4 style="color:var(--accent); margin:10px 0 6px;">⚽ Starting XI</h4>
+    <div class="lineup-grid" id="m-starters"></div>
+    <h4 style="color:var(--muted); margin:10px 0 6px;">🪑 Bench</h4>
+    <div class="lineup-grid" id="m-bench"></div>
+    <h4 style="color:var(--gold); margin:12px 0 6px;">📅 GW-by-GW History</h4>
+    <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>GW</th><th class="num">Pts</th><th class="num">Hit</th><th class="num">Net</th><th class="num">Bench</th><th class="num">Total</th><th class="num">League #</th></tr></thead>
+        <tbody id="m-history-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbxXPFPaPcBuxRIEz_pYiAaOaDDaTiyW8vd6oRfgonCvMllSIsmATVoasLTF1G16Qcmu/exec"; // <-- Paste your Google Apps Script /exec URL
+  const API_URL = "https://script.google.com/macros/s/AKfycbxXPFPaPcBuxRIEz_pYiAaOaDDaTiyW8vd6oRfgonCvMllSIsmATVoasLTF1G16Qcmu/exec"; // <-- Paste your Apps Script /exec URL
 
   let leagueData = null;
   let sortState = { key: "rank", asc: true };
-  let movementChart = null;
-  let compareChart = null;
+  let movementChart = null, compareChart = null;
+  const COLORS = ["#00ff87","#04f5ff","#e90052","#ffd166","#a78bfa","#fb923c","#34d399","#f472b6","#60a5fa","#facc15","#c084fc","#f87171","#2dd4bf","#a3e635","#e879f9"];
 
-  const COLORS = [
-    "#00ff87", "#04f5ff", "#e90052", "#ffd166", "#a78bfa",
-    "#fb923c", "#34d399", "#f472b6", "#60a5fa", "#facc15",
-    "#c084fc", "#f87171", "#2dd4bf", "#a3e635", "#e879f9"
-  ];
-
-  // Tab switching
   document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -242,25 +252,33 @@
     });
   });
 
-  // Load data
-  async function init() {
+  document.getElementById("gw-select").addEventListener("change", (e) => loadGW(e.target.value));
+  document.getElementById("close-modal").addEventListener("click", () => document.getElementById("team-modal").classList.remove("open"));
+  document.getElementById("team-modal").addEventListener("click", (e) => { if (e.target.id === "team-modal") e.target.classList.remove("open"); });
+
+  async function loadGW(gw = "") {
+    document.getElementById("loading").style.display = "block";
+    document.getElementById("app").style.display = "none";
     try {
-      const res = await fetch(API_URL);
+      const url = gw ? `${API_URL}?gw=${gw}` : API_URL;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.error) throw new Error(data.error);
 
       leagueData = data;
       document.getElementById("league-title").textContent = data.leagueName;
       document.getElementById("gw-badge").textContent = `GW ${data.gameweek}`;
-      document.getElementById("league-meta").textContent =
-        `${data.managers.length} teams · Updated ${new Date(data.updatedAt).toLocaleString()}`;
+      document.getElementById("league-meta").textContent = `${data.managers.length} teams · Updated ${new Date(data.updatedAt).toLocaleString()}`;
+
+      const sel = document.getElementById("gw-select");
+      sel.innerHTML = (data.availableGws || [data.gameweek]).slice().reverse().map(g => `<option value="${g}" ${g == data.gameweek ? "selected" : ""}>GW ${g}</option>`).join("");
 
       document.getElementById("loading").style.display = "none";
       document.getElementById("app").style.display = "block";
 
       renderAwards();
       renderTable();
-      renderBanterText();
+      renderBanters();
       setupCompareSelectors();
       renderTrivia();
     } catch (err) {
@@ -277,252 +295,256 @@
     const faller = [...ms].sort((a, b) => (a.lastRank - a.rank) - (b.lastRank - b.rank))[0];
     const hitter = [...ms].sort((a, b) => b.transferCost - a.transferCost)[0];
 
-    const riseDiff = riser.lastRank - riser.rank;
-    const fallDiff = faller.lastRank - faller.rank;
-
     const cards = [
       { cls: "gold", title: "🥇 Manager of the Week", val: motw.managerName, sub: `${motw.netGwPoints} net pts (${motw.teamName})` },
-      { cls: "danger", title: "🪵 Wooden Spoon", val: spoon.managerName, sub: `${spoon.netGwPoints} net pts — tough week!` },
-      { cls: "cyan", title: "🪑 Bench Regret", val: bench.managerName, sub: `${bench.benchPoints} pts stranded on bench` },
-      { cls: "", title: "🚀 Biggest Rise", val: riser.managerName, sub: riseDiff > 0 ? `Climbed +${riseDiff} to #${riser.rank}` : `Holding #${riser.rank}` },
-      { cls: "danger", title: "📉 Biggest Fall", val: faller.managerName, sub: fallDiff < 0 ? `Dropped ${fallDiff} to #${faller.rank}` : `No major drop (#${faller.rank})` },
-      { cls: "gold", title: "💸 Hit Watch", val: hitter.transferCost > 0 ? hitter.managerName : "All Clean", sub: hitter.transferCost > 0 ? `Took a -${hitter.transferCost} hit` : "Zero transfer hits taken!" }
+      { cls: "danger", title: "🪵 Wooden Spoon", val: spoon.managerName, sub: `${spoon.netGwPoints} net pts` },
+      { cls: "cyan", title: "🪑 Bench Regret", val: bench.managerName, sub: `${bench.benchPoints} pts stranded` },
+      { cls: "", title: "🚀 Biggest Rise", val: riser.managerName, sub: `+${riser.lastRank - riser.rank} spots to #${riser.rank}` },
+      { cls: "danger", title: "📉 Biggest Fall", val: faller.managerName, sub: `${faller.lastRank - faller.rank} spots to #${faller.rank}` },
+      { cls: "gold", title: "💸 Hit Watch", val: hitter.transferCost > 0 ? hitter.managerName : "All Clean", sub: hitter.transferCost > 0 ? `-${hitter.transferCost} hit` : "No hits taken!" }
     ];
-
-    document.getElementById("awards-grid").innerHTML = cards.map(c => `
-      <div class="card award-card ${c.cls}">
-        <div class="award-title">${c.title}</div>
-        <div class="award-val">${c.val}</div>
-        <div class="award-sub">${c.sub}</div>
-      </div>
-    `).join("");
+    document.getElementById("awards-grid").innerHTML = cards.map(c => `<div class="card award-card ${c.cls}"><div class="award-title">${c.title}</div><div class="award-val">${c.val}</div><div class="award-sub">${c.sub}</div></div>`).join("");
   }
 
   function renderTable() {
     const ms = [...leagueData.managers].sort((a, b) => {
       const { key, asc } = sortState;
-      const valA = a[key], valB = b[key];
-      if (typeof valA === "string") return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
-      return asc ? valA - valB : valB - valA;
+      if (typeof a[key] === "string") return asc ? a[key].localeCompare(b[key]) : b[key].localeCompare(a[key]);
+      return asc ? a[key] - b[key] : b[key] - a[key];
     });
-
-    const tbody = document.getElementById("standings-body");
-    tbody.innerHTML = ms.map(m => {
+    document.getElementById("standings-body").innerHTML = ms.map(m => {
       const diff = m.lastRank - m.rank;
       const arrow = diff > 0 ? `<span class="up">▲${diff}</span>` : diff < 0 ? `<span class="down">▼${Math.abs(diff)}</span>` : `<span class="flat">–</span>`;
       const hitStr = m.transferCost > 0 ? ` <span class="down">(-${m.transferCost})</span>` : "";
+      const chipBadge = m.activeChip ? ` <span class="chip-pill">${m.activeChip}</span>` : "";
       return `
-        <tr>
+        <tr onclick="openTeamModal(${m.entryId})">
           <td><strong>${m.rank}</strong> ${arrow}</td>
-          <td><strong>${m.teamName}</strong><br><span class="meta">${m.managerName}</span></td>
-          <td>${m.captain}</td>
+          <td><strong>${m.teamName}</strong>${chipBadge}<br><span class="meta">${m.managerName}</span></td>
+          <td>${m.captain.name} <span class="meta">(${m.captain.points})</span></td>
           <td class="num">${m.netGwPoints}${hitStr}</td>
           <td class="num">${m.benchPoints}</td>
           <td class="num">${m.totalHits > 0 ? `-${m.totalHits}` : 0}</td>
           <td class="num"><strong>${m.totalPoints}</strong></td>
-        </tr>
-      `;
+        </tr>`;
     }).join("");
   }
 
   document.querySelectorAll("th[data-sort]").forEach(th => {
     th.addEventListener("click", () => {
-      const key = th.dataset.sort;
-      sortState.asc = sortState.key === key ? !sortState.asc : key === "rank" || key === "teamName";
-      sortState.key = key;
+      const k = th.dataset.sort;
+      sortState.asc = sortState.key === k ? !sortState.asc : (k === "rank" || k === "teamName");
+      sortState.key = k;
       renderTable();
     });
   });
 
-  function renderBanterText() {
+  function openTeamModal(entryId) {
+    const m = leagueData.managers.find(x => x.entryId === entryId);
+    if (!m) return;
+    document.getElementById("m-team-name").textContent = `${m.teamName} — ${m.managerName}`;
+    document.getElementById("m-team-meta").textContent = `League Rank #${m.rank} · GW ${leagueData.gameweek}: ${m.netGwPoints} net pts${m.activeChip ? ` · Chip: ${m.activeChip}` : ""}`;
+
+    document.getElementById("m-stats-grid").innerHTML = `
+      <div class="card"><div class="award-title">Season Total</div><div class="award-val">${m.totalPoints} pts</div></div>
+      <div class="card"><div class="award-title">All-Time Bench</div><div class="award-val">${m.totalBench} pts</div></div>
+      <div class="card"><div class="award-title">Hits / Transfers</div><div class="award-val">-${m.totalHits} / ${m.totalTransfers}</div></div>
+    `;
+
+    document.getElementById("m-transfers").innerHTML = m.transfers.length
+      ? m.transfers.map(t => `• IN: <strong>${t.inName}</strong> (${t.inPts} pts) ← OUT: <strong>${t.outName}</strong> (${t.outPts} pts) → Net: <span class="${t.net >= 0 ? 'up' : 'down'}">${t.net >= 0 ? '+' : ''}${t.net} pts</span>`).join("<br>")
+      : "No transfers made this Gameweek.";
+
+    const renderTile = (p, isBench) => `
+      <div class="player-tile ${p.isCap ? 'cap' : ''} ${isBench ? 'bench' : ''}">
+        <div class="p-name">${p.name} ${p.isCap ? '(C)' : p.isVice ? '(VC)' : ''}</div>
+        <div class="p-meta">${p.team} · vs ${p.opp}</div>
+        <div class="p-pts">${p.effPoints} pts</div>
+      </div>`;
+
+    document.getElementById("m-starters").innerHTML = m.picks.filter(p => p.pos <= 11).map(p => renderTile(p, false)).join("");
+    document.getElementById("m-bench").innerHTML = m.picks.filter(p => p.pos > 11).map(p => renderTile(p, true)).join("");
+
+    document.getElementById("m-history-body").innerHTML = m.history.slice().reverse().map(h => `
+      <tr>
+        <td>GW ${h.gw}</td><td class="num">${h.pts}</td>
+        <td class="num">${h.hits ? `-${h.hits}` : 0}</td><td class="num"><strong>${h.netPts}</strong></td>
+        <td class="num">${h.bench}</td><td class="num">${h.total}</td><td class="num">#${h.leagueRank || '-'}</td>
+      </tr>`).join("");
+
+    document.getElementById("team-modal").classList.add("open");
+  }
+
+  function renderBanters() {
     const ms = leagueData.managers;
+    const totalMs = ms.length;
+    const gw = leagueData.gameweek;
+    const nextGw = leagueData.nextGameweek;
+
+    // Sort helpers
     const motw = [...ms].sort((a, b) => b.netGwPoints - a.netGwPoints)[0];
     const spoon = [...ms].sort((a, b) => a.netGwPoints - b.netGwPoints)[0];
+    const riser = [...ms].sort((a, b) => (b.lastRank - b.rank) - (a.lastRank - a.rank))[0];
+    const faller = [...ms].sort((a, b) => (a.lastRank - a.rank) - (b.lastRank - b.rank))[0];
     const bench = [...ms].sort((a, b) => b.benchPoints - a.benchPoints)[0];
+    const bestCap = [...ms].sort((a, b) => b.captain.points - a.captain.points)[0];
+    const worstCap = [...ms].sort((a, b) => a.captain.points - b.captain.points)[0];
+    const hitter = [...ms].filter(m => m.transferCost > 0).sort((a, b) => b.transferCost - a.transferCost)[0];
+
+    // Transfers flat list
+    const allTr = ms.flatMap(m => m.transfers.map(t => ({ ...t, manager: m.managerName })));
+    allTr.sort((a, b) => b.net - a.net);
+    const bestTr = allTr[0];
+    const worstTr = allTr[allTr.length - 1];
+
+    // Ownership & Differential Hero
+    const ownerMap = {};
+    ms.forEach(m => m.picks.forEach(p => {
+      if (!ownerMap[p.id]) ownerMap[p.id] = { name: p.name, pts: p.points, owners: [] };
+      ownerMap[p.id].owners.push(m.teamName);
+    }));
+    const mostOwned = Object.values(ownerMap).sort((a, b) => b.owners.length - a.owners.length)[0];
+    const diffHero = Object.values(ownerMap).filter(x => x.owners.length === 1).sort((a, b) => b.pts - a.pts)[0];
+
+    // Milestone (e.g. 1000+ pts)
+    const milestoneCrossed = ms.filter(m => m.totalPoints >= 1000 && (m.totalPoints - m.netGwPoints) < 1000);
     const top10 = [...ms].sort((a, b) => a.rank - b.rank).slice(0, 10);
     const leaderPts = top10[0]?.totalPoints || 0;
 
-    let txt = `🏆 ${leagueData.leagueName.toUpperCase()} - GW ${leagueData.gameweek} WRAP-UP 🏆\n\n`;
-    txt += `🥇 Manager of the Week: ${motw.managerName} (${motw.netGwPoints} pts)\n`;
-    txt += `🪵 Wooden Spoon: ${spoon.managerName} (${spoon.netGwPoints} pts)\n`;
-    txt += `🪑 Bench Regret: ${bench.managerName} (${bench.benchPoints} pts stranded)\n\n`;
-    txt += `⚔️ RACE FOR THE TITLE (TOP 10):\n`;
-    top10.forEach((t, i) => {
-      const gap = i === 0 ? "[Leader]" : `(-${leaderPts - t.totalPoints})`;
-      txt += `${t.rank}. ${t.teamName} (${t.managerName}) - ${t.totalPoints} pts ${gap}\n`;
-    });
+    // 1. POST-GW SPOTLIGHT + WRAP-UP
+    const chipNote = motw.activeChip ? ` Activated the ${motw.activeChip.toUpperCase()} chip,` : "";
+    const rankNote = motw.gwRank ? ` (top ${motw.gwRank.toLocaleString()} in the world for the week!)` : "";
+    const moveNote = motw.lastRank - motw.rank >= 0 ? `rocket +${motw.lastRank - motw.rank} spots into #${motw.rank}` : `hold #${motw.rank}`;
 
-    document.getElementById("banter-text").value = txt;
+    let post = `Take a bow, @${motw.managerName} (${motw.teamName})!${chipNote} kept the armband locked on ${motw.captain.name}, and detonated a monstrous ${motw.netGwPoints} POINTS${rankNote} to ${moveNote}! 🔥\n\n`;
+    if (milestoneCrossed.length > 0) {
+      const m1 = milestoneCrossed[0];
+      post += `🎉 MILESTONE ALERT: @${m1.managerName} (${m1.teamName}) smashed past 1,000 points (${m1.totalPoints} total)!\n\n`;
+    }
+    post += `"🏆 ${leagueData.leagueName.toUpperCase()} - GAMEWEEK ${gw} WRAP-UP 🏆\n\n`;
+    post += `🥇 MANAGER OF THE WEEK: ${motw.managerName} - ${motw.netGwPoints} pts (Climbed ${motw.lastRank - motw.rank} spots to #${motw.rank})\n`;
+    post += `🪵 WOODEN SPOON: ${spoon.managerName} - ${spoon.netGwPoints} pts (Down ${Math.abs(spoon.lastRank - spoon.rank)} spots to #${spoon.rank})\n\n`;
+    post += `📈 MOVERS & SHAKERS:\n`;
+    post += `• 🚀 Biggest Rise: ${riser.managerName} (+${riser.lastRank - riser.rank} spots to #${riser.rank})\n`;
+    post += `• 📉 Biggest Fall: ${faller.managerName} (${faller.lastRank - faller.rank} spots to #${faller.rank})\n\n`;
+    post += `🔥 THE HIGHLIGHTS:\n`;
+    post += `• 🎯 Best Captain: ${bestCap.captain.name} (${bestCap.captain.points} pts) picked by ${bestCap.managerName}\n`;
+    post += `• 🤡 Worst Captain: ${worstCap.captain.name} (${worstCap.captain.points} pts) picked by ${worstCap.managerName}\n`;
+    post += `• 🪑 Bench Regret: ${bench.managerName} left ${bench.benchPoints} pts stranded on the bench!\n`;
+    if (bestTr) post += `• 🧠 Masterclass Transfer: ${bestTr.manager} (In: ${bestTr.inName} [${bestTr.inPts} pts] | Out: ${bestTr.outName} [${bestTr.outPts} pts] -> Net: +${bestTr.net} pts)\n`;
+    if (worstTr) post += `• 💀 Disaster Transfer: ${worstTr.manager} (In: ${worstTr.inName} [${worstTr.inPts} pts] | Out: ${worstTr.outName} [${worstTr.outPts} pts] -> Net: ${worstTr.net} pts)\n`;
+    post += hitter ? `• 💸 Hit Watch: ${hitter.managerName} took a -${hitter.transferCost} hit for ${hitter.netGwPoints} net return.\n\n` : `• 💸 Hit Watch: No hits taken this week!\n\n`;
+    post += `📊 LEAGUE TEMPLATE / DIFFERENTIALS:\n`;
+    if (mostOwned) post += `• Most Owned Player: ${mostOwned.name} (${Math.round((mostOwned.owners.length / totalMs) * 100)}% owned)\n`;
+    if (diffHero) post += `• Differential Hero: ${diffHero.owners[0]}'s ${diffHero.name} (${diffHero.pts} pts, 1 owner)\n\n`;
+    post += `⚔️ RACE FOR THE TITLE (TOP 10):\n`;
+    top10.forEach((t, i) => {
+      post += `${t.rank}. ${t.teamName} (${t.managerName}) - ${t.totalPoints} pts ${i === 0 ? "[Leader]" : `(-${leaderPts - t.totalPoints} pts)`}\n`;
+    });
+    post += `"`;
+    document.getElementById("post-banter-text").value = post;
+
+    // 2. PRE-GW PROJECTIONS
+    const easy = [...ms].sort((a, b) => a.proj.avgFdr - b.proj.avgFdr)[0];
+    const tough = [...ms].sort((a, b) => b.proj.avgFdr - a.proj.avgFdr)[0];
+    const hosp = [...ms].sort((a, b) => b.proj.flaggedCount - a.proj.flaggedCount)[0];
+    const rou = [...ms].sort((a, b) => b.proj.rotationCount - a.proj.rotationCount)[0];
+
+    const capCounts = {};
+    ms.forEach(m => { capCounts[m.captain.name] = (capCounts[m.captain.name] || 0) + 1; });
+    const herdCap = Object.entries(capCounts).sort((a, b) => b[1] - a[1])[0];
+    const mav = ms.find(m => capCounts[m.captain.name] === 1);
+
+    let pre = `"🔮 ${leagueData.leagueName.toUpperCase()} - GAMEWEEK ${nextGw} PROJECTIONS 🔮\n\n`;
+    pre += `🟢 PRIMED TO FEAST (Easiest Fixtures):\n• 👑 ${easy.managerName} (${easy.teamName})\n  ↳ Avg Difficulty: ${easy.proj.avgFdr} FDR | Starting ${easy.proj.easyCount} players against struggling sides.\n\n`;
+    pre += `🔴 THE FLOP WATCH (Disaster Waiting to Happen):\n• 🚨 ${tough.managerName} (${tough.teamName})\n  ↳ Avg Difficulty: ${tough.proj.avgFdr} FDR | Facing ${tough.proj.toughCount} brutal top-tier clashes. Pray for auto-subs.\n\n`;
+    pre += `🎪 THE BANTER SECTION:\n`;
+    pre += hosp.proj.flaggedCount > 0 ? `• 🏥 Hospital Ward: ${hosp.managerName} is running out ${hosp.proj.flaggedCount} flagged/injured starter(s). Check your team, mate!\n` : `• 🏥 Hospital Ward: Clean bill of health across the league!\n`;
+    pre += `• 🎰 Roulette Addict: ${rou.managerName} is starting ${rou.proj.rotationCount} rotation-risk stars. One teamsheet leaks, it's over.\n\n`;
+    pre += `🎯 ARMBAND BATTLEGROUND:\n`;
+    pre += `• 🐑 The Herd: ${herdCap[0]} (${herdCap[1]} managers backed the template pick)\n`;
+    pre += mav ? `• 🤠 Lone Maverick: ${mav.managerName} backed ${mav.captain.name} vs ${mav.captain.opp}. Genius or madness?\n\n` : `• 🤠 Lone Maverick: Pure template conformity this week.\n\n`;
+    pre += `💣 DIFFERENTIAL LANDMINES (1-Owner Punches):\n`;
+    pre += diffHero ? `• ⚡ ${diffHero.owners[0]}'s ${diffHero.name}\n\n` : `• Everyone is hugging the template tightly this week.\n\n`;
+    pre += `⏳ DEADLINE WARNING: Don't get caught out on Friday night. Confirm lineups early!"`;
+    document.getElementById("pre-banter-text").value = pre;
   }
 
-  document.getElementById("copy-banter-btn").addEventListener("click", () => {
-    const ta = document.getElementById("banter-text");
-    ta.select();
-    navigator.clipboard.writeText(ta.value);
-    const btn = document.getElementById("copy-banter-btn");
+  function copyText(id, btn) {
+    const el = document.getElementById(id);
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    const old = btn.textContent;
     btn.textContent = "Copied!";
-    setTimeout(() => btn.textContent = "Copy Banter", 1800);
-  });
+    setTimeout(() => btn.textContent = old, 1600);
+  }
 
-  // Week-to-Week Movement Chart
   document.getElementById("chart-mode").addEventListener("change", renderMovementChart);
-
   function renderMovementChart() {
     const mode = document.getElementById("chart-mode").value;
-    const labels = leagueData.gws.map(g => `GW${g}`);
+    const labels = leagueData.availableGws.map(g => `GW${g}`);
     const datasets = leagueData.managers.map((m, idx) => ({
       label: m.managerName,
-      data: leagueData.gws.map(gw => {
-        const rec = m.history.find(h => h.gw === gw);
-        return rec ? rec[mode] : null;
-      }),
-      borderColor: COLORS[idx % COLORS.length],
-      backgroundColor: COLORS[idx % COLORS.length],
-      tension: 0.3,
-      borderWidth: 2,
-      pointRadius: 3
+      data: leagueData.availableGws.map(gw => { const r = m.history.find(h => h.gw === gw); return r ? r[mode] : null; }),
+      borderColor: COLORS[idx % COLORS.length], backgroundColor: COLORS[idx % COLORS.length], tension: 0.3, borderWidth: 2, pointRadius: 2
     }));
-
     if (movementChart) movementChart.destroy();
-    const ctx = document.getElementById("movement-chart").getContext("2d");
-    movementChart = new Chart(ctx, {
-      type: "line",
-      data: { labels, datasets },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: { legend: { labels: { color: "#f5f5f7" } } },
-        scales: {
-          x: { ticks: { color: "#b39eb8" }, grid: { color: "rgba(255,255,255,0.06)" } },
-          y: {
-            reverse: mode === "leagueRank",
-            ticks: { color: "#b39eb8", precision: 0 },
-            grid: { color: "rgba(255,255,255,0.06)" }
-          }
-        }
-      }
+    movementChart = new Chart(document.getElementById("movement-chart"), {
+      type: "line", data: { labels, datasets },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#f5f5f7" } } }, scales: { x: { ticks: { color: "#b39eb8" } }, y: { reverse: mode === "leagueRank", ticks: { color: "#b39eb8" } } } }
     });
   }
 
-  // Head-to-Head Compare
   function setupCompareSelectors() {
-    const selA = document.getElementById("cmp-a");
-    const selB = document.getElementById("cmp-b");
     const opts = leagueData.managers.map((m, i) => `<option value="${i}">${m.managerName} (${m.teamName})</option>`).join("");
-    selA.innerHTML = opts;
-    selB.innerHTML = opts;
-    if (leagueData.managers.length > 1) selB.selectedIndex = 1;
-    selA.addEventListener("change", renderCompare);
-    selB.addEventListener("change", renderCompare);
+    const a = document.getElementById("cmp-a"), b = document.getElementById("cmp-b");
+    a.innerHTML = opts; b.innerHTML = opts;
+    if (leagueData.managers.length > 1) b.selectedIndex = 1;
+    a.onchange = renderCompare; b.onchange = renderCompare;
   }
-
   function renderCompare() {
     const a = leagueData.managers[document.getElementById("cmp-a").value];
     const b = leagueData.managers[document.getElementById("cmp-b").value];
     if (!a || !b) return;
-
-    let aWins = 0, bWins = 0, draws = 0;
-    leagueData.gws.forEach(gw => {
-      const ra = a.history.find(h => h.gw === gw);
-      const rb = b.history.find(h => h.gw === gw);
-      if (ra && rb) {
-        if (ra.netPts > rb.netPts) aWins++;
-        else if (rb.netPts > ra.netPts) bWins++;
-        else draws++;
-      }
+    let aW = 0, bW = 0;
+    leagueData.availableGws.forEach(gw => {
+      const ra = a.history.find(h => h.gw === gw), rb = b.history.find(h => h.gw === gw);
+      if (ra && rb) { if (ra.netPts > rb.netPts) aW++; else if (rb.netPts > ra.netPts) bW++; }
     });
-
-    const row = (label, vA, vB, lowerBetter = false) => {
-      const aWin = lowerBetter ? vA < vB : vA > vB;
-      const bWin = lowerBetter ? vB < vA : vB > vA;
-      return `
-        <div class="h2h-row">
-          <div class="h2h-left ${aWin ? "win" : ""}">${vA}</div>
-          <div class="h2h-label">${label}</div>
-          <div class="h2h-right ${bWin ? "win" : ""}">${vB}</div>
-        </div>`;
-    };
-
-    document.getElementById("h2h-stats").innerHTML =
-      row("League Rank", `#${a.rank}`, `#${b.rank}`, true) +
-      row("Total Points", a.totalPoints, b.totalPoints) +
-      row("H2H GW Wins", aWins, bWins) +
-      row("Season Hits", `-${a.totalHits}`, `-${b.totalHits}`, false) +
-      row("Bench Points", a.totalBench, b.totalBench, true) +
-      row("Transfers Made", a.totalTransfers, b.totalTransfers, true);
-
+    const r = (l, vA, vB, low = false) => `<div class="h2h-row"><div class="h2h-left ${(low ? vA < vB : vA > vB) ? 'win' : ''}">${vA}</div><div class="h2h-label">${l}</div><div class="h2h-right ${(low ? vB < vA : vB > vA) ? 'win' : ''}">${vB}</div></div>`;
+    document.getElementById("h2h-stats").innerHTML = r("Rank", `#${a.rank}`, `#${b.rank}`, true) + r("Total Pts", a.totalPoints, b.totalPoints) + r("GW Wins", aW, bW) + r("Hits", `-${a.totalHits}`, `-${b.totalHits}`, false) + r("Bench Pts", a.totalBench, b.totalBench, true);
     if (compareChart) compareChart.destroy();
-    const ctx = document.getElementById("compare-chart").getContext("2d");
-    compareChart = new Chart(ctx, {
+    compareChart = new Chart(document.getElementById("compare-chart"), {
       type: "bar",
       data: {
-        labels: leagueData.gws.map(g => `GW${g}`),
+        labels: leagueData.availableGws.map(g => `GW${g}`),
         datasets: [
-          {
-            label: a.managerName,
-            data: leagueData.gws.map(gw => (a.history.find(h => h.gw === gw) || {}).netPts ?? 0),
-            backgroundColor: "#00ff87"
-          },
-          {
-            label: b.managerName,
-            data: leagueData.gws.map(gw => (b.history.find(h => h.gw === gw) || {}).netPts ?? 0),
-            backgroundColor: "#e90052"
-          }
+          { label: a.managerName, data: leagueData.availableGws.map(gw => (a.history.find(h => h.gw === gw) || {}).netPts ?? 0), backgroundColor: "#00ff87" },
+          { label: b.managerName, data: leagueData.availableGws.map(gw => (b.history.find(h => h.gw === gw) || {}).netPts ?? 0), backgroundColor: "#e90052" }
         ]
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: "#f5f5f7" } } },
-        scales: {
-          x: { ticks: { color: "#b39eb8" }, grid: { display: false } },
-          y: { ticks: { color: "#b39eb8" }, grid: { color: "rgba(255,255,255,0.06)" } }
-        }
-      }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#f5f5f7" } } }, scales: { x: { ticks: { color: "#b39eb8" } }, y: { ticks: { color: "#b39eb8" } } } }
     });
   }
 
-  // Once Upon a Time & Trivia
   function renderTrivia() {
-    let bestGw = { pts: -999 }, worstGw = { pts: 999 }, biggestBench = { bench: -1 };
-    leagueData.managers.forEach(m => {
-      m.history.forEach(h => {
-        if (h.netPts > bestGw.pts) bestGw = { pts: h.netPts, gw: h.gw, manager: m.managerName, team: m.teamName };
-        if (h.netPts < worstGw.pts) worstGw = { pts: h.netPts, gw: h.gw, manager: m.managerName, team: m.teamName };
-        if (h.bench > biggestBench.bench) biggestBench = { bench: h.bench, gw: h.gw, manager: m.managerName };
-      });
-    });
-
+    let best = { pts: -999 }, worst = { pts: 999 }, bench = { bench: -1 };
+    leagueData.managers.forEach(m => m.history.forEach(h => {
+      if (h.netPts > best.pts) best = { pts: h.netPts, gw: h.gw, manager: m.managerName, team: m.teamName };
+      if (h.netPts < worst.pts) worst = { pts: h.netPts, gw: h.gw, manager: m.managerName };
+      if (h.bench > bench.bench) bench = { bench: h.bench, gw: h.gw, manager: m.managerName };
+    }));
     const hitKing = [...leagueData.managers].sort((a, b) => b.totalHits - a.totalHits)[0];
-    const transferAddict = [...leagueData.managers].sort((a, b) => b.totalTransfers - a.totalTransfers)[0];
-    const benchKing = [...leagueData.managers].sort((a, b) => b.totalBench - a.totalBench)[0];
-
-    const trivia = [
-      { title: "👑 Highest Single Gameweek", body: `Once upon a time in <strong>GW ${bestGw.gw}</strong>, <strong>${bestGw.manager}</strong> (${bestGw.team}) dropped a massive <strong>${bestGw.pts} net pts</strong>.` },
-      { title: "💀 Worst Disasterclass Ever", body: `In <strong>GW ${worstGw.gw}</strong>, <strong>${worstGw.manager}</strong> recorded just <strong>${worstGw.pts} net pts</strong>. Truly unforgettable.` },
-      { title: "🪑 Single-GW Bench Nightmare", body: `<strong>${biggestBench.manager}</strong> left <strong>${biggestBench.bench} pts</strong> rotting on the bench in <strong>GW ${biggestBench.gw}</strong>.` },
-      { title: "💸 The Transfer Hit Addict", body: `<strong>${hitKing.managerName}</strong> has paid <strong>-${hitKing.totalHits} pts</strong> in transfer hits this season — bold strategy!` },
-      { title: "🔄 Most Active Tinkerer", body: `<strong>${transferAddict.managerName}</strong> has made <strong>${transferAddict.totalTransfers}</strong> total transfers so far.` },
-      { title: "😭 All-Time Bench Regret", body: `<strong>${benchKing.managerName}</strong> has left a cumulative <strong>${benchKing.totalBench} pts</strong> on the bench across the season.` }
-    ];
-
-    document.getElementById("trivia-grid").innerHTML = trivia.map(t => `
-      <div class="card trivia-card">
-        <h3>${t.title}</h3>
-        <p>${t.body}</p>
-      </div>
-    `).join("");
-
-    document.getElementById("chips-list").innerHTML = leagueData.managers.map(m => {
-      const pills = m.chips.length
-        ? m.chips.map(c => `<span class="chip-pill">${c.name} (GW${c.gw})</span>`).join("")
-        : `<span class="flat">No chips used yet</span>`;
-      return `<div style="margin-bottom:8px;"><strong>${m.managerName}:</strong> ${pills}</div>`;
-    }).join("");
+    document.getElementById("trivia-grid").innerHTML = [
+      { t: "👑 Highest Single GW", b: `Once upon a time in <strong>GW ${best.gw}</strong>, <strong>${best.manager}</strong> (${best.team}) detonated <strong>${best.pts} net pts</strong>.` },
+      { t: "💀 Worst Disasterclass", b: `In <strong>GW ${worst.gw}</strong>, <strong>${worst.manager}</strong> dropped just <strong>${worst.pts} net pts</strong>.` },
+      { t: "🪑 Single-GW Bench Nightmare", b: `<strong>${bench.manager}</strong> left <strong>${bench.bench} pts</strong> stranded in <strong>GW ${bench.gw}</strong>.` },
+      { t: "💸 Season Hit Addict", b: `<strong>${hitKing.managerName}</strong> has paid <strong>-${hitKing.totalHits} pts</strong> in hits so far.` }
+    ].map(x => `<div class="card trivia-card"><h3>${x.t}</h3><p>${x.b}</p></div>`).join("");
+    document.getElementById("chips-list").innerHTML = leagueData.managers.map(m => `<div style="margin-bottom:6px;"><strong>${m.managerName}:</strong> ${m.chips.length ? m.chips.map(c => `<span class="chip-pill">${c.name} (GW${c.gw})</span>`).join("") : '<span class="flat">None yet</span>'}</div>`).join("");
   }
 
-  init();
+  loadGW();
 </script>
 </body>
 </html>
